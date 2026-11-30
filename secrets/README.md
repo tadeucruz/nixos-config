@@ -19,12 +19,8 @@ the system level.
 
 ```bash
 cd secrets
-agenix -i ~/.config/age/keys.txt -e openrouter-token.age
+agenix -i ~/.config/age/keys.txt -e <file>.age
 ```
-
-Replace the placeholder with the real value, save, and the file is re-encrypted
-automatically. The `-i` flag is required because this is a native age key
-(agenix only auto-detects SSH keys).
 
 ## Adding a secret
 
