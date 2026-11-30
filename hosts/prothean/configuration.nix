@@ -22,6 +22,7 @@
     ../../modules/users/base.nix
     ../../modules/users/gaming.nix
     ../../modules/networking/networkmanager.nix
+    ../../modules/networking/wifi.nix
     ../../modules/networking/firewall.nix
     ../../modules/networking/ipv6.nix
     ../../modules/networking/dns.nix

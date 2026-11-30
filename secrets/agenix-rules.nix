@@ -5,4 +5,6 @@ in
   "openrouter-token.age".publicKeys = [ key ];
   "cloudflared-token.age".publicKeys = [ key ];
   "forgejo-runner-token.age".publicKeys = [ key ];
+  "wifi-balrog.age".publicKeys = [ key ];
+  "wifi-gandalf.age".publicKeys = [ key ];
 }
