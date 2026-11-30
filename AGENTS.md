@@ -22,3 +22,7 @@ NixOS + nix-darwin flakes repository for 4 machines belonging to Tadeu Cruz (tad
 - Maintain context and notes inside the `.memory/` folder.
 - Separate memory files per machine to avoid cross-contamination.
 - **Never** create or update memory files before validation and approval.
+
+## agenix
+
+- Never read any age file, NEVER
