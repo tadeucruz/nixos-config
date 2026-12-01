@@ -26,6 +26,7 @@
           psk = "$BALROG_PSK";
         };
         ipv4.method = "auto";
+        ipv6.method = "auto";
         ipv6.addr-gen-mode = "stable-privacy";
       };
 
@@ -43,6 +44,7 @@
           psk = "$GANDALF_PSK";
         };
         ipv4.method = "auto";
+        ipv6.method = "auto";
         ipv6.addr-gen-mode = "stable-privacy";
       };
     };
