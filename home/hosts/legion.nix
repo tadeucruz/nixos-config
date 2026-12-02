@@ -22,5 +22,9 @@
   # prompt can't be answered by the controller, so never prompt for Steam.
   programs.kdeXwaylandInput.noPromptApps = [ "steam" ];
 
+  # Controller-as-mouse counts as mouse input for KWin, so the keyboard must
+  # open for mouse too — "touch" would only react to the touchscreen.
+  programs.kdeVirtualKeyboard.mode = "always";
+
   home.stateVersion = "26.11";
 }

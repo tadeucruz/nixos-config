@@ -15,6 +15,7 @@ in
   imports = [
     inputs.plasma-manager.homeModules.plasma-manager
     ./kickoff-favorites.nix
+    ./virtual-keyboard.nix
     ./xwayland-input.nix
   ];
 
@@ -106,7 +107,13 @@ in
             };
           }
           "org.kde.plasma.marginsseparator"
-          "org.kde.plasma.systemtray"
+          # Always visible: one click hides/shows the on-screen keyboard.
+          {
+            systemTray.items = {
+              extra = [ "org.kde.plasma.manage-inputmethod" ];
+              shown = [ "org.kde.plasma.manage-inputmethod" ];
+            };
+          }
           "org.kde.plasma.digitalclock"
           "org.kde.plasma.showdesktop"
         ];
