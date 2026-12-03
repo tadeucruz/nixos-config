@@ -107,13 +107,7 @@ in
             };
           }
           "org.kde.plasma.marginsseparator"
-          # Always visible: one click hides/shows the on-screen keyboard.
-          {
-            systemTray.items = {
-              extra = [ "org.kde.plasma.manage-inputmethod" ];
-              shown = [ "org.kde.plasma.manage-inputmethod" ];
-            };
-          }
+          "org.kde.plasma.systemtray"
           "org.kde.plasma.digitalclock"
           "org.kde.plasma.showdesktop"
         ];
