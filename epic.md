@@ -6,6 +6,14 @@ requirements across hosts.
 EAC v2 requires 8 cumulative system features. This file tracks which are
 enabled, which are skipped, and why.
 
+> **ℹ️ 2026-12-02 — Fortnite Linux (beta) is live; this fleet is still 4/8.**
+> Epic shipped EAC Linux v2 with Fortnite — Windows build under Proton, from
+> the new Epic Games Launcher. It only launches on boot chains verified by a
+> key on Epic's well-known list (Canonical, Fedora, Universal Blue, Debian,
+> openSUSE, SLES, Rocky, AlmaLinux, Microsoft UEFI CA). NixOS is not on it, so
+> nothing changes for #1/#3/#6. Upstream did not move either: #549372 is still
+> open with the same sub-PRs (last activity 2026-11-07).
+>
 > **⚠️ 2026-11-08 — lockdown (#6) retry also failed.**
 > A kernel image rebuilt with the kmodigest certificates embedded
 > (`linuxPackages.rebuildImage`) was built for `legion` and verified offline
@@ -36,6 +44,22 @@ enabled, which are skipped, and why.
 | 8 | BPF LSM | ✅ Enabled | nixpkgs (unstable and 26.05) sets `security.lsm = [ "landlock" "yama" "bpf" ]`, emitted as `lsm=landlock,yama,bpf`. No repo change needed (`boot.kernelModules = [ "bpf" ]` is unnecessary — BPF LSM is built-in). Validated 2026-10-17: `/sys/kernel/security/lsm` contains `bpf` on all Linux hosts. |
 
 **Score: 4 / 8 enabled** (#2, #5, #7 and #8 active as of 2026-10-17; #4 is active but partial, so not counted). #6 was enabled on 2026-10-31 and reverted the same day; a second attempt with a certificate-embedded image on 2026-11-08 (see below) also hung and was removed — it is not counted.
+
+## Fortnite Linux beta (2026-12-02)
+
+Fortnite is the first EAC Linux v2 title. It runs the Windows build through
+Proton and is installed from the new Epic Games Launcher (Linux preview since
+2026-10-14). It is still **not runnable here**: #1 and #3 require the boot
+chain and kernel to be signed by a distro key from Epic's list, and own
+keys/MOKs/lanzaboote explicitly do not count.
+
+- `epic-games-launcher` in nixpkgs is still the old Electron client
+  (0.122.0); the new launcher is not packaged. A test run would need the
+  upstream installer wrapped in an FHS env.
+- Epic states a failed check produces an error message, not a ban, so a
+  launcher-only test on NixOS is safe and would show which checks trip first.
+- SteamOS/Steam Deck is unsupported for now (the SteamOS image is not
+  Secure Boot signed).
 
 ## Per-host status
 
@@ -141,7 +165,8 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
 
 1. Investigate the `citadel` Witcher 3 freeze before re-enabling anything.
 2. Watch for NixOS joining EAC's well-known key list (or sign with a
-   Fedora/Debian key).
+   Fedora/Debian key). Fortnite went live as the first EAC v2 title on
+   2026-12-02 and still rejects NixOS on #1/#3.
 3. Enable Secure Boot with that well-known key (likely via shim, not
    lanzaboote — own keys don't count).
 4. TPM2/IOMMU/kexec/BPF LSM are done. Lockdown (#6) is **not reachable
@@ -164,6 +189,8 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
   lockdown) that unblocks #1, #3 and #6. Track it instead of watching for a
   key list update; do not contact Epic individually (see the Discourse thread).
   - Discourse: [EAC Linux v2 requirements vs boot security work](https://discourse.nixos.org/t/eac-linux-v2-requirements-vs-boot-security-work-in-549372/80560)
+- [EAC Linux v2 brings Fortnite to Linux in beta (2026-12-02)](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
+- [Fortnite on Linux — support page / EAC setup steps](https://www.epicgames.com/help/c-34254770/c-33726977/linux-a22610900)
 
 ## Rebuild notes
 
