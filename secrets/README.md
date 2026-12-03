@@ -50,7 +50,7 @@ agenix -i ~/.config/age/keys.txt -e <file>.age
 | --- | --- | --- |
 | `openrouter-token.age` | `/run/agenix/openrouter-token` | OpenRouter key; written into `~/.local/share/opencode/auth.json` by home-manager activation |
 | `cloudflared-token.age` | `/run/agenix/cloudflared-token` | must contain `TUNNEL_TOKEN=...` |
-| `forgejo-runner-token.age` | `/run/agenix/forgejo-runner-token` | `TOKEN=<token>` (read as an environment file on omega) |
+| `forgejo-runner-token.age` | `/run/agenix/forgejo-runner-token` | raw runner token (no `TOKEN=` prefix); `uuid` lives in `modules/services/forgejo-runner.nix` |
 | `wifi-balrog.age` | `/run/agenix/wifi-balrog` | `BALROG_PSK=...`; NetworkManager profile "Balrog" (WPA3/SAE) on legion + prothean |
 | `wifi-gandalf.age` | `/run/agenix/wifi-gandalf` | `GANDALF_PSK=...`; NetworkManager profile "Gandalf" (WPA3/SAE) on legion + prothean |
 

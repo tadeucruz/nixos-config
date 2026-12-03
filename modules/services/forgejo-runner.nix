@@ -1,44 +1,44 @@
-# Forgejo Actions runner (omega) — nixpkgs `services.gitea-actions-runner`
+# Forgejo Actions runner (omega) — nixpkgs `services.forgejo-runner`.
 {
   config,
-  pkgs,
   ...
 }:
 {
-  # nixpkgs-stable reads this file as an EnvironmentFile, so it must contain
-  # TOKEN=<value> (not the raw token).
+  # Must contain the runner token alone (no `TOKEN=` prefix); read via systemd
+  # credentials and templated into `settings.server.connections.default.token_url`.
   age.secrets.forgejo-runner-token.file = ../../secrets/forgejo-runner-token.age;
 
-  services.gitea-actions-runner = {
-    package = pkgs.forgejo-runner;
-    instances.default = {
-      enable = true;
-      name = "omega-runner";
-      url = "https://git.tadeucruz.com";
-      tokenFile = config.age.secrets.forgejo-runner-token.path;
-      labels = [
-        "nix:docker://git.tadeucruz.com/tadeucruz/nix-ci-builder:latest"
-        "debian-latest:docker://node:current-trixie"
-        "buildah:docker://quay.io/containers/buildah:latest"
-      ];
-      settings = {
-        log.level = "info";
-        runner.capacity = 2;
-        runner.timeout = "3h";
-        # One-shot cache proxy for ephemeral job containers; keeps actions/cache
-        # across runs. pin proxy_port — the host firewall allows it (5059 below);
-        # a random value would drop every request.
-        cache = {
-          enabled = true;
-          host = "192.168.0.2";
-          proxy_port = 5059;
-        };
-        # Always pull `:latest` before a job: the runner otherwise reuses the
-        # already-downloaded image and never picks up rebuilt images (e.g. the
-        # nix-ci-builder with make/python3).
-        container.force_pull = true;
+  services.forgejo-runner.instances.default = {
+    enable = true;
+    settings = {
+      server.connections.default = {
+        url = "https://git.tadeucruz.com";
+        uuid = "638bd0af-3f7b-4922-8918-2d5b61fac1a8";
       };
+      runner = {
+        capacity = 2;
+        timeout = "3h";
+        labels = [
+          "nix:docker://git.tadeucruz.com/tadeucruz/nix-ci-builder:latest"
+          "debian-latest:docker://node:current-trixie"
+          "buildah:docker://quay.io/containers/buildah:latest"
+        ];
+      };
+      log.level = "info";
+      # One-shot cache proxy for ephemeral job containers; keeps actions/cache
+      # across runs. pin proxy_port — the host firewall allows it (5059 below);
+      # a random value would drop every request.
+      cache = {
+        enabled = true;
+        host = "192.168.0.2";
+        proxy_port = 5059;
+      };
+      # Always pull `:latest` before a job: the runner otherwise reuses the
+      # already-downloaded image and never picks up rebuilt images (e.g. the
+      # nix-ci-builder with make/python3).
+      container.force_pull = true;
     };
+    secrets.server.connections.default.token_url = config.age.secrets.forgejo-runner-token.path;
   };
 
   networking.firewall.allowedTCPPorts = [ 5059 ];

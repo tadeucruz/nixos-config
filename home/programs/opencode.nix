@@ -2,16 +2,10 @@
   config,
   inputs,
   lib,
-  options,
   pkgs,
   ...
 }:
 let
-  inherit (lib) optionalAttrs;
-
-  # HM master exposes the V2 terminal-client options; release-26.05 (omega) does not.
-  hmHasV2 = options.programs.opencode ? cli;
-
   # Same opencode version on every host, including those tracking nixpkgs-stable.
   opencode = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.opencode;
 
@@ -96,8 +90,7 @@ in
         };
       };
     };
-  }
-  // optionalAttrs hmHasV2 {
+
     mutableSettings = true; # the TUI rewrites cli.json
     validateFiles = {
       config = true;
