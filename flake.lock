@@ -101,11 +101,11 @@
     "homebrew-cask": {
       "flake": false,
       "locked": {
-        "lastModified": 1796390460,
-        "narHash": "sha256-W4dBf9OxN7tD61qY74+92iMrQTU9vSEoiXbUUc1i/A0=",
+        "lastModified": 1796391373,
+        "narHash": "sha256-mdAYDFyEt3p6wqXMc/wQrk1OQ0dqykF9jLREgSm6xLE=",
         "owner": "homebrew",
         "repo": "homebrew-cask",
-        "rev": "1c7adb25c4db0958021eec54c085e656e7e87d1a",
+        "rev": "9a2300c2124aaaefaf87c77855ed67b38f079652",
         "type": "github"
       },
       "original": {
@@ -117,11 +117,11 @@
     "homebrew-core": {
       "flake": false,
       "locked": {
-        "lastModified": 1796389977,
-        "narHash": "sha256-P2QJVDxuSPNiCDkpqSDZ4nhbogC9SXM5BRpsBlMyNJI=",
+        "lastModified": 1796391974,
+        "narHash": "sha256-qyTDPLx17ht8lCj3spsGzgMvd4h6uLucKDRFD6Kyj3w=",
         "owner": "homebrew",
         "repo": "homebrew-core",
-        "rev": "31125ed2ed85e554be820a8e1db6d1e7720143c8",
+        "rev": "06f4358de1189791b958eeec137e094654fa8146",
         "type": "github"
       },
       "original": {
