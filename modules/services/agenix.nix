@@ -13,4 +13,12 @@
     owner = username;
     mode = "0400";
   };
+
+  # Full nix.conf mounted into Forgejo job containers; GitHub API is rate
+  # limited without a token and the container's own config has none.
+  age.secrets.forgejo-nix-conf = {
+    file = ../../secrets/forgejo-nix-conf.age;
+    owner = "root";
+    mode = "0400";
+  };
 }

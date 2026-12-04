@@ -37,6 +37,9 @@
       # already-downloaded image and never picks up rebuilt images (e.g. the
       # nix-ci-builder with make/python3).
       container.force_pull = true;
+      # Job containers ship their own nix.conf, so mount ours (experimental
+      # features + GitHub access-tokens) instead of configuring the host.
+      container.options = "--volume /run/agenix/forgejo-nix-conf:/etc/nix/nix.conf:ro";
     };
     secrets.server.connections.default.token_url = config.age.secrets.forgejo-runner-token.path;
   };
