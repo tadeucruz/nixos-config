@@ -1,12 +1,11 @@
-{ pkgs, username, ... }:
+{ config, username, ... }:
 {
-  # Single shared key: /etc/age/identity on NixOS, ~/.config/age/keys.txt on
-  # Darwin (the launchd daemon runs as root and can read the user's key).
-  age.identityPaths =
-    if pkgs.stdenv.hostPlatform.isDarwin then
-      [ "/Users/${username}/.config/age/keys.txt" ]
-    else
-      [ "/etc/age/identity" ];
+  # Single shared key at ~/.config/age/keys.txt on every OS. Decryption runs as
+  # root (systemd on NixOS, launchd on Darwin), which reads the user's 0600 file;
+  # the key stays user-owned and needs no sudo to manage.
+  age.identityPaths = [
+    "${config.home-manager.users.${username}.home.homeDirectory}/.config/age/keys.txt"
+  ];
 
   age.secrets.openrouter-token = {
     file = ../../secrets/openrouter-token.age;

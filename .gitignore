@@ -4,3 +4,10 @@
 
 # Dolphin folder-view config (custom icon)
 .directory
+
+# Private age identities must never be committed — only public age1... and
+# *.age ciphertext belong in the repo.
+keys.txt
+identity
+*.agekey
+age-pq.key

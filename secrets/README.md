@@ -1,25 +1,63 @@
 # Secrets (agenix)
 
 All secrets are encrypted with [agenix](https://github.com/ryantm/agenix) to a
-single shared age key. The public key lives in `agenix-rules.nix`; the private
-key is stored in Bitwarden.
+single shared **post-quantum** age key (`mlkem768x25519`, age >= 1.3). The public
+key lives in `agenix-rules.nix`; the private key is stored in Bitwarden.
 
 ## Key locations
 
-| Machine | Private key |
-| --- | --- |
-| normandy (macOS) | `~/.config/age/keys.txt` |
-| NixOS hosts | `/etc/age/identity` |
+One path on every machine (Linux and macOS): `~/.config/age/keys.txt`. The user
+owns the file (mode `0600`); agenix decrypts as root (systemd on NixOS, launchd
+on macOS), so no sudo is needed to manage the key.
 
 The `agenix` module decrypts to `/run/agenix/<name>` (owned by the target user
 when needed). Home Manager only consumes values that are already decrypted at
 the system level.
+
+## Post-quantum key
+
+The current recipient is a post-quantum hybrid key (`mlkem768x25519`, ML-KEM-768
++ X25519), generated with `age-keygen -pq` (age >= 1.3). The previous X25519-only
+key is retired: anything still encrypted to it counts as compromised and must be
+re-encrypted **and** its value rotated, because the old ciphertext was public.
+
+Generate a replacement (never commit it):
+
+```bash
+nix shell nixpkgs#age -c age-keygen -pq -o ~/age-pq.key
+```
+
+An age identity file may hold several keys, one per line. During a migration a
+host identity can keep both the old and the new PQ key, so the host can decrypt
+old and new ciphertext until the old line is removed.
 
 ## Editing a secret
 
 ```bash
 cd secrets
 agenix -i ~/.config/age/keys.txt -e <file>.age
+```
+
+## Rotating a value (no old identity needed)
+
+`agenix -e` replaces the cleartext directly when stdin is not a terminal, then
+re-encrypts to the current recipients. This rotates a value without decrypting
+the old file:
+
+```bash
+cd secrets
+read -rsp 'new value: ' VAL; echo
+printf '%s' "$VAL" | agenix -e <file>.age
+unset VAL
+```
+
+For a fresh multiline file (e.g. `nix.conf`), remove it first so `agenix -e`
+opens `$EDITOR` on empty content instead of trying to decrypt:
+
+```bash
+cd secrets
+rm <file>.age
+agenix -e <file>.age   # paste the value, save, quit
 ```
 
 ## Adding a secret
@@ -55,20 +93,19 @@ agenix -i ~/.config/age/keys.txt -e <file>.age
 | `wifi-balrog.age` | `/run/agenix/wifi-balrog` | `BALROG_PSK=...`; NetworkManager profile "Balrog" (WPA3/SAE) on legion + prothean |
 | `wifi-gandalf.age` | `/run/agenix/wifi-gandalf` | `GANDALF_PSK=...`; NetworkManager profile "Gandalf" (WPA3/SAE) on legion + prothean |
 
-## First deploy on NixOS
+## First deploy
 
 The private key must exist before the first rebuild, otherwise agenix cannot
-decrypt:
+decrypt. Create it under your home (no sudo needed):
 
 ```bash
-sudo install -d -m 700 /etc/age
-sudo install -m 600 /dev/stdin /etc/age/identity <<'EOF'
+install -d -m 700 ~/.config/age
+install -m 600 /dev/stdin ~/.config/age/keys.txt <<'EOF'
 AGE-SECRET-KEY-...
 EOF
 ```
 
-Then `nixos-rebuild switch`. On normandy the launchd daemon reads
-`~/.config/age/keys.txt` directly.
+Then rebuild (`nixos-rebuild switch` on NixOS, `darwin-rebuild switch` on macOS).
 
 ## Checking
 
