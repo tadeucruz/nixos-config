@@ -3,6 +3,16 @@
 - DELL laptop (iGPU amdgpu + dGPU NVIDIA, Prime offload), CUDA, gaming profile.
 - SSH: `ssh prothean` (user `tadeucruz`).
 
+## Hardware (2026-12-05)
+
+- NixOS 27.05 (Axolotl), kernel 7.3.7.
+- CPU: AMD Ryzen 7 6800H, 8C/16T.
+- RAM: 14 GiB + 7.4 GiB zram swap (~8.7 GiB disponível em idle).
+- dGPU: NVIDIA RTX 3060 Laptop, **6 GB** (`10DE:2560`), driver 620.73.04, CC 8.6.
+- iGPU: Radeon 680M (`1002:1681`), usada pelo desktop via Prime offload.
+- Disk: 931.5G Netac NVMe 1TB.
+- llama.cpp: 1.1.0 (build 12774, commit 1715275), CUDA backend.
+
 ## Power (2026-11-08)
 
 - Symptom: suspended on idle even with lid settings; slept from 22h16 (07/11 15:34 → 08/11 13:50).

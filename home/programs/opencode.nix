@@ -96,7 +96,7 @@ in
     cli = {
       diffs.wrap = "word";
       session = {
-        sidebar = "auto";
+        sidebar = "hide";
         scrollbar = false;
         thinking = "hide";
       };
