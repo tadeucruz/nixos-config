@@ -7,67 +7,35 @@ the server over the tailnet. Always pass `--jinja` for tool calling and
 
 Weights land in `~/.cache/llama.cpp` (`-hf` downloads on first run).
 
-Model facts: 32 layers, only 8 full-attention (4 KV heads, head_dim 256), KV
-costs ~32 KB/token — context is cheap, weights are not.
+## local-ai
 
-### normandy (MacBook, M4 Pro, 24 GB)
+`local-ai <model>` (from `home/programs/llama-cpp.nix`) picks the quant, context
+and flags for the current hostname, kills a stale `llama-server`, and runs in the
+foreground. Single-user, so it always uses `-np 1` and `-c` is the full
+per-request context.
 
-BF16 (18.4 GB) does not fit: no room for macOS plus KV. Use Q8_0 (9.8 GB) or
-Q4_K_M (5.8 GB). Raise the Metal wired limit only if Q8 + large context runs out
-of memory (resets on reboot).
+| Host | `qwen3.8` | `qwen4` |
+| --- | --- | --- |
+| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k |
+| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k |
+| prothean | `UD-Q2_K_XL`, 16k | `UD-IQ1_S`, 8k |
 
-```bash
-# daily driver
-llama-server -hf ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M \
-  -c 65536 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --alias ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M \
-  --temp 0.6 --top-p 0.95 --top-k 20 --presence-penalty 0.0
+`qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
 
-# higher quality, smaller context
-llama-server -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
-  -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --alias ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
-  --temp 0.6 --top-p 0.95 --top-k 20 --presence-penalty 0.0
-
-# only if Q8 + 32k still fails
-sudo sysctl iogpu.wired_limit_mb=20480
-```
-
-### citadel (AMD, ROCm)
-
-```bash
-llama-server -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
-  -c 131072 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --alias ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 --presence-penalty 1.5
-```
-
-### prothean (NVIDIA, CUDA)
-
-```bash
-llama-server -hf ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M \
-  -c 65536 --jinja -fa on \
-  --alias ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M \
-  --temp 0.6 --top-p 0.95 --top-k 20 --presence-penalty 0.0
-```
-
-### Notes
+## Notes
 
 - This build's `--flash-attn` takes a value (`on|off|auto`, default `auto`), so
   `-fa on` — bare `--flash-attn` swallows the next flag.
-- Sampling: general tasks `temp=1.0 presence_penalty=1.5`; precise coding
-  `temp=0.6 presence_penalty=0`.
-- `-c 262144` is the trained maximum, not a practical default: 262144 pushes KV
-  to ~8 GB and is only realistic on citadel with quantized cache.
-- Vision: add `--mmproj` with `mmproj-Ornith-1.5-9B-BF16.gguf` (~0.9 GB VRAM).
-- `--reasoning-format deepseek` puts the `<think|>` trace in
+- `-np 1` for single-user: the default is 4 slots and llama.cpp splits `-c`
+  across them, so `-c 65536` would give 16k per request.
+- `--reasoning-format deepseek` puts the think trace in
   `message.reasoning_content` (default is `auto`, same effect). Without it the
   tokens land in `content` and pi shows the whole CoT as the answer.
 - pi hides thinking behind its own toggle: it sends
   `chat_template_kwargs.enable_thinking`, which the model's template honors, so
   the server flag is only a default.
-- `--alias` must equal the `id` in `home/programs/pi/models.json`
-  (`ornith-ai/Ornith-1.5-9B-GGUF:<QUANT>`), otherwise pi lists a model the
+- `--alias` must equal the `id` in `home/programs/pi/models.json` and the model
+  key in `home/programs/opencode.nix`, otherwise the clients list a model the
   server does not advertise.
 
 ## Qwen4-35B-A3B
@@ -144,3 +112,64 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
   HF); Q8_0 reduz ~6% de KLD sobre o IQ4_NL padrão.
 - `--alias` precisa casar com o `id` em `home/programs/pi/models.json` e
   `home/programs/opencode.nix`.
+
+## Qwen3.8-27B
+
+Dense 27B, 256K de contexto (1M via YaRN), com visão. Roda no llama.cpp 1.1.0
+(arquitetura `qwen35`), então não depende do 1.1.1 que o Qwen4 exige.
+
+Requisitos (RAM+VRAM): 1-bit 7-8 GB, 2-bit 9-11, 3-bit 12-14, 4-bit 16-19,
+6-bit 23-26, 8-bit 31 GB.
+
+### citadel (RX 7900 XT, 20 GB) — medido
+
+`UD-Q4_K_XL`, `-c 65536`, **~17 tok/s** de decode, 21.1 GB de 21.5 GB de VRAM
+(98.5%). Sem folga pra MTP nesse contexto.
+
+```bash
+llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
+  -np 1 \
+  -c 65536 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+```
+
+### prothean (RTX 3060, 6 GB + 14 GB RAM) — medido
+
+`UD-Q2_K_XL`, `-c 16384`, **~4.2 tok/s**, 4.7 GB de 6.1 GB de VRAM. Serve pra
+teste, não pra trabalho — o Qwen4 no mesmo host é mais rápido (3B ativos).
+
+```bash
+llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
+  -np 1 \
+  -c 16384 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 16384 \
+  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+```
+
+### normandy (M4 Pro, 24 GB unified) — não testado
+
+Metal enxerga 17.8 GB e o 4-bit (16-19 GB) fica no limite, então comece pelo
+3-bit (12-14 GB).
+
+```bash
+llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
+  -np 1 \
+  -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+```
+
+### Qwen3.8 notes
+
+- **`-np 1` importa**: o default é 4 slots e o llama.cpp divide o `-c` entre
+  eles — sem isso `-c 65536` entrega 16k por requisição.
+- MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) dá ~1.3x decode mas pede
+  1-2 GB de folga; no citadel só baixando o contexto pra 32k.
+- Sampling: thinking `temp=1.0 top_p=0.95 top_k=20 min_p=0`; non-thinking
+  `temp=0.7 top_p=0.80 presence_penalty=1.5`.
+- Reasoning effort via `--chat-template-kwargs '{"reasoning_effort":"medium"}'`
+  (`xhigh` default, `medium`, `low`, `none`).
+- Qwen4 é melhor em coding agentic (DeepSWE 61.8 vs 42.2) e mais rápido; Qwen3.8
+  ganha em contexto e visão, e roda em qualquer host.

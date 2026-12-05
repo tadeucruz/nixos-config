@@ -1,76 +1,37 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
-    "Local": {
-      "name": "Local",
+    "Normandy": {
+      "name": "Normandy",
       "baseUrl": "http://localhost:9931/v1",
       "api": "openai-completions",
       "apiKey": "EMPTY",
       "models": [
         {
-          "id": "ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M",
-          "name": "Ornith-1.5-9B Q4_K_M",
+          "id": "unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL",
+          "name": "Qwen3.8-27B UD-Q3_K_XL",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "off",
             "minimal": null,
-            "low": null,
+            "low": "low",
             "medium": "medium",
             "high": null,
-            "xhigh": null
-          },
-          "contextWindow": 65536,
-          "maxTokens": 65536,
-          "samplingParams": {
-            "temperature": 0.6,
-            "top_p": 0.95,
-            "top_k": 20,
-            "min_p": 0,
-            "presence_penalty": 0
-          },
-          "samplingParamsByThinkingLevel": {
-            "medium": {
-              "temperature": 1,
-              "presence_penalty": 1.5
-            }
-          },
-          "compat": {
-            "supportsStore": false,
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": false,
-            "supportsUsageInStreaming": true,
-            "supportsStrictMode": false,
-            "maxTokensField": "max_tokens",
-            "thinkingFormat": "qwen-chat-template"
-          },
-          "input": [
-            "text"
-          ]
-        },
-        {
-          "id": "ornith-ai/Ornith-1.5-9B-GGUF:Q8_0",
-          "name": "Ornith-1.5-9B Q8_0",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": "off",
-            "minimal": null,
-            "low": null,
-            "medium": "medium",
-            "high": null,
-            "xhigh": null
+            "xhigh": "xhigh"
           },
           "contextWindow": 32768,
           "maxTokens": 32768,
           "samplingParams": {
-            "temperature": 0.6,
+            "temperature": 1,
             "top_p": 0.95,
             "top_k": 20,
             "min_p": 0,
             "presence_penalty": 0
           },
           "samplingParamsByThinkingLevel": {
-            "medium": {
-              "temperature": 1,
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
               "presence_penalty": 1.5
             }
           },
@@ -96,42 +57,30 @@
       "apiKey": "EMPTY",
       "models": [
         {
-          "id": "JonathanColetti/Qwen3.8-27B-Uncensored-GGUF:Q4_K_M",
-          "name": "Qwen3.8-27B-Uncensored-GGUF:Q4_K_M",
-          "compat": {
-            "supportsStore": false,
-            "supportsDeveloperRole": false,
-            "supportsReasoningEffort": false,
-            "maxTokensField": "max_tokens"
-          },
-          "input": [
-            "text"
-          ]
-        },
-        {
-          "id": "ornith-ai/Ornith-1.5-9B-GGUF:Q8_0",
-          "name": "Ornith-1.5-9B Q8_0",
+          "id": "unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL",
+          "name": "Qwen3.8-27B UD-Q4_K_XL",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "off",
             "minimal": null,
-            "low": null,
+            "low": "low",
             "medium": "medium",
             "high": null,
-            "xhigh": null
+            "xhigh": "xhigh"
           },
-          "contextWindow": 131072,
-          "maxTokens": 131072,
+          "contextWindow": 65536,
+          "maxTokens": 65536,
           "samplingParams": {
-            "temperature": 0.6,
+            "temperature": 1,
             "top_p": 0.95,
             "top_k": 20,
             "min_p": 0,
             "presence_penalty": 0
           },
           "samplingParamsByThinkingLevel": {
-            "medium": {
-              "temperature": 1,
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
               "presence_penalty": 1.5
             }
           },
@@ -157,29 +106,30 @@
       "apiKey": "EMPTY",
       "models": [
         {
-          "id": "ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M",
-          "name": "Ornith-1.5-9B Q4_K_M",
+          "id": "unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL",
+          "name": "Qwen3.8-27B UD-Q2_K_XL",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "off",
             "minimal": null,
-            "low": null,
+            "low": "low",
             "medium": "medium",
             "high": null,
-            "xhigh": null
+            "xhigh": "xhigh"
           },
-          "contextWindow": 65536,
-          "maxTokens": 65536,
+          "contextWindow": 16384,
+          "maxTokens": 16384,
           "samplingParams": {
-            "temperature": 0.6,
+            "temperature": 1,
             "top_p": 0.95,
             "top_k": 20,
             "min_p": 0,
             "presence_penalty": 0
           },
           "samplingParamsByThinkingLevel": {
-            "medium": {
-              "temperature": 1,
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
               "presence_penalty": 1.5
             }
           },

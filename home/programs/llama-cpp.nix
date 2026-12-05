@@ -4,12 +4,134 @@
 # LLAMA_ARG_HOST/PORT make the server listen on 0.0.0.0:9931 so tailnet peers
 # reach it; the firewall already trusts tailscale0 (modules/services/tailscale.nix),
 # so LAN/external stay blocked.
+#
+# `local-ai <model>` picks the quant and flags for the current hostname, so the
+# same command works on every machine. Single-user, so it always runs one slot
+# (`-np 1`) and `-c` is the full per-request context.
 {
   config,
   lib,
   pkgs,
   ...
 }:
+let
+  local-ai = pkgs.writeShellScriptBin "local-ai" ''
+    set -euo pipefail
+
+    usage() {
+      cat <<'EOF'
+    usage: local-ai <model>
+
+    models:
+      qwen3.8   Qwen3.8-27B dense, 256K context
+      qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
+    EOF
+    }
+
+    model="''${1:-}"
+    if [[ -z "$model" ]]; then
+      usage >&2
+      exit 1
+    fi
+
+    host="$(hostname -s)"
+
+    # Thinking-mode sampling; the per-host cases below only add what differs.
+    common=(
+      -np 1 --jinja -fa on
+      --cache-type-k q8_0 --cache-type-v q8_0
+      --temp 1.0 --top-p 0.95 --top-k 20
+    )
+
+    case "$model" in
+      qwen3.8|qwen38|qwen3-8)
+        repo="unsloth/Qwen3.8-27B-GGUF"
+        case "$host" in
+          citadel)
+            quant="UD-Q4_K_XL"; ctx=65536
+            extra=(--min-p 0.0)
+            ;;
+          normandy)
+            quant="UD-Q3_K_XL"; ctx=32768
+            extra=(--min-p 0.0)
+            ;;
+          prothean)
+            # 6 GB VRAM + 8.7 GB free RAM: let --fit decide how much lands on the GPU.
+            quant="UD-Q2_K_XL"; ctx=16384
+            extra=(--min-p 0.0 --fit on --fit-ctx 16384)
+            ;;
+          *)
+            echo "local-ai: no tuning for host '$host' (qwen3.8)" >&2
+            exit 1
+            ;;
+        esac
+        ;;
+      qwen4|qwen-4)
+        repo="unsloth/Qwen4-35B-A3B-GGUF"
+        case "$host" in
+          citadel)
+            quant="UD-IQ3_XXS"; ctx=32768
+            extra=(
+              --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+              --spec-type draft-mtp --spec-draft-n-max 2
+              --fit on --fit-ctx 32768
+              --min-p 0.0
+            )
+            ;;
+          normandy)
+            # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
+            quant="UD-IQ2_XS"; ctx=32768
+            extra=(
+              --load-mode mmap --lazy-mode on
+              --spec-type draft-mtp --spec-draft-n-max 2
+              --min-p 0.0
+            )
+            ;;
+          prothean)
+            # 1-bit only; small quants loop, hence min-p/presence.
+            quant="UD-IQ1_S"; ctx=8192
+            extra=(
+              --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+              --spec-type draft-mtp --spec-draft-n-max 2
+              --fit on --fit-ctx 8192 --fit-target 512
+              --min-p 0.01 --presence-penalty 1.5
+            )
+            ;;
+          *)
+            echo "local-ai: no tuning for host '$host' (qwen4)" >&2
+            exit 1
+            ;;
+        esac
+        ;;
+      *)
+        usage >&2
+        exit 1
+        ;;
+    esac
+
+    alias="$repo:$quant"
+
+    # Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
+    if [[ "$model" == qwen4* ]]; then
+      ver="$(llama-server --version 2>&1 | sed -n 's/^version: \([0-9][0-9.]*\).*/\1/p' | head -1)"
+      if [[ -n "$ver" ]] && [ "$(printf '%s\n1.1.1\n' "$ver" | sort -V | head -1)" != "1.1.1" ]; then
+        echo "local-ai: llama.cpp $ver cannot load Qwen4 (unknown pre-tokenizer 'qwen4'); need >= 1.1.1" >&2
+        exit 1
+      fi
+    fi
+
+    # A stale server would keep the port and serve the old model.
+    if pkill -x llama-server 2>/dev/null; then
+      for _ in $(seq 1 40); do
+        curl -sf -o /dev/null "http://127.0.0.1:''${LLAMA_ARG_PORT:-9931}/props" || break
+        sleep 0.25
+      done
+    fi
+
+    echo "local-ai: $host -> $alias (ctx $ctx)" >&2
+    exec llama-server -hf "$alias" -c "$ctx" "''${common[@]}" "''${extra[@]}" --alias "$alias"
+  '';
+in
 {
   options.llama-cpp.gpu = lib.mkOption {
     type = lib.types.enum [
@@ -23,6 +145,7 @@
 
   config = {
     home.packages = [
+      local-ai
       (
         {
           metal = pkgs.llama-cpp;

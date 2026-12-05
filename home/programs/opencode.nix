@@ -55,38 +55,31 @@ in
         # Key is read from the agenix file at runtime; {file:...} keeps it out of
         # the store. A key saved through /connect (opencode.db) wins over this.
         openrouter.settings.apiKey = "{file:/run/agenix/openrouter-token}";
-        ornith = mkLocal {
+        qwen-normandy = mkLocal {
           name = "Normandy";
           baseURL = "http://localhost:9931/v1";
-          models = {
-            "ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M" = localModel {
-              name = "Ornith-1.5-9B Q4_K_M";
-              context = 65536;
-              output = 32768;
-            };
-            "ornith-ai/Ornith-1.5-9B-GGUF:Q8_0" = localModel {
-              name = "Ornith-1.5-9B Q8_0";
-              context = 32768;
-              output = 16384;
-            };
+          models."unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL" = localModel {
+            name = "Qwen3.8-27B UD-Q3_K_XL";
+            context = 32768;
+            output = 32768;
           };
         };
-        ornith-citadel = mkLocal {
+        qwen-citadel = mkLocal {
           name = "Citadel";
           baseURL = "http://citadel:9931/v1";
-          models."ornith-ai/Ornith-1.5-9B-GGUF:Q8_0" = localModel {
-            name = "Ornith-1.5-9B Q8_0";
-            context = 131072;
-            output = 32768;
+          models."unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL" = localModel {
+            name = "Qwen3.8-27B UD-Q4_K_XL";
+            context = 65536;
+            output = 65536;
           };
         };
-        ornith-prothean = mkLocal {
+        qwen-prothean = mkLocal {
           name = "Prothean";
           baseURL = "http://prothean:9931/v1";
-          models."ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M" = localModel {
-            name = "Ornith-1.5-9B Q4_K_M";
-            context = 65536;
-            output = 32768;
+          models."unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL" = localModel {
+            name = "Qwen3.8-27B UD-Q2_K_XL";
+            context = 16384;
+            output = 16384;
           };
         };
       };
