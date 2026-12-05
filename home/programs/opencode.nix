@@ -1,7 +1,5 @@
 {
-  config,
   inputs,
-  lib,
   pkgs,
   ...
 }:
@@ -54,6 +52,9 @@ in
       model = "openrouter/openrouter/auto";
       update = "disable"; # the binary is managed by Nix
       providers = {
+        # Key is read from the agenix file at runtime; {file:...} keeps it out of
+        # the store. A key saved through /connect (opencode.db) wins over this.
+        openrouter.settings.apiKey = "{file:/run/agenix/openrouter-token}";
         ornith = mkLocal {
           name = "Normandy";
           baseURL = "http://localhost:9931/v1";
@@ -91,27 +92,20 @@ in
       };
     };
 
-    mutableSettings = true; # the TUI rewrites cli.json
+    # The TUI must not write these: changes go through Nix and a rebuild.
+    cli = {
+      diffs.wrap = "word";
+      session = {
+        sidebar = "auto";
+        scrollbar = false;
+        thinking = "hide";
+      };
+      animations = true;
+    };
+
     validateFiles = {
       config = true;
       cli = true;
     };
   };
-
-  # OpenRouter key comes from agenix; writing it at activation keeps it out of the
-  # store. jq merges so providers connected through /connect survive.
-  home.activation.opencodeAuth = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    secret=/run/agenix/openrouter-token
-    auth="${config.xdg.dataHome}/opencode/auth.json"
-    if [[ -r "$secret" ]]; then
-      run mkdir -p "${config.xdg.dataHome}/opencode"
-      tmp="$auth.tmp.$$"
-      ${pkgs.jq}/bin/jq --arg k "$(< "$secret")" \
-        '.openrouter = { type: "api", key: $k }' "$auth" > "$tmp" 2>/dev/null \
-        || ${pkgs.jq}/bin/jq -n --arg k "$(< "$secret")" \
-             '.openrouter = { type: "api", key: $k }' > "$tmp"
-      run chmod 600 "$tmp"
-      run mv -f "$tmp" "$auth"
-    fi
-  '';
 }

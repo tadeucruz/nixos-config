@@ -86,7 +86,7 @@ agenix -e <file>.age   # paste the value, save, quit
 
 | File | Runtime path | Notes |
 | --- | --- | --- |
-| `openrouter-token.age` | `/run/agenix/openrouter-token` | OpenRouter key; written into `~/.local/share/opencode/auth.json` by home-manager activation |
+| `openrouter-token.age` | `/run/agenix/openrouter-token` | OpenRouter key; read at runtime by opencode via `settings.apiKey = "{file:...}"` |
 | `cloudflared-token.age` | `/run/agenix/cloudflared-token` | must contain `TUNNEL_TOKEN=...` |
 | `forgejo-runner-token.age` | `/run/agenix/forgejo-runner-token` | raw runner token (no `TOKEN=` prefix); `uuid` lives in `modules/services/forgejo-runner.nix` |
 | `forgejo-nix-conf.age` | `/run/agenix/forgejo-nix-conf` | full `nix.conf` mounted into job containers (experimental features + GitHub `access-tokens`) |
