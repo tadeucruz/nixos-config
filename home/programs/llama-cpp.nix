@@ -20,23 +20,58 @@ let
 
     usage() {
       cat <<'EOF'
-    usage: local-ai <model>
+    usage: local-ai [model]
 
     models:
       qwen3.8   Qwen3.8-27B dense, 256K context
       qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
       qwen3.5   Qwen3.5-9B dense, 256K context, embedded MTP
       ornith-1.5 Ornith-1.5 (9B, or 35B-A3B on citadel), embedded MTP
+
+    no model: runs the host default
+      citadel, normandy  qwen4 once llama.cpp >= 1.1.1, else ornith-1.5
+      prothean           qwen3.5
     EOF
     }
 
-    model="''${1:-}"
-    if [[ -z "$model" ]]; then
-      usage >&2
-      exit 1
-    fi
+    llama_version() {
+      llama-server --version 2>&1 | sed -n 's/^version: \([0-9][0-9.]*\).*/\1/p' | head -1
+    }
+
+    version_ge() {
+      [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]
+    }
 
     host="$(hostname -s)"
+
+    case "''${1:-}" in
+      -h|--help|help)
+        usage
+        exit 0
+        ;;
+    esac
+
+    model="''${1:-}"
+    if [[ -z "$model" ]]; then
+      case "$host" in
+        prothean) model="qwen3.5" ;;
+        normandy | citadel)
+          # Qwen4 needs the `qwen4` pre-tokenizer from llama.cpp 1.1.1; until the
+          # nixpkgs channel ships it, the 9B/35B Ornith is the host default.
+          ver="$(llama_version)"
+          if [[ -n "$ver" ]] && version_ge "$ver" "1.1.1"; then
+            model="qwen4"
+          else
+            model="ornith-1.5"
+          fi
+          ;;
+        *)
+          echo "local-ai: no default for host '$host'" >&2
+          exit 1
+          ;;
+      esac
+      echo "local-ai: default on $host -> $model" >&2
+    fi
 
     # Thinking-mode sampling; the per-host cases below only add what differs.
     common=(
@@ -203,8 +238,8 @@ let
 
     # Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
     if [[ "$model" == qwen4* ]]; then
-      ver="$(llama-server --version 2>&1 | sed -n 's/^version: \([0-9][0-9.]*\).*/\1/p' | head -1)"
-      if [[ -n "$ver" ]] && [ "$(printf '%s\n1.1.1\n' "$ver" | sort -V | head -1)" != "1.1.1" ]; then
+      ver="$(llama_version)"
+      if [[ -n "$ver" ]] && ! version_ge "$ver" "1.1.1"; then
         echo "local-ai: llama.cpp $ver cannot load Qwen4 (unknown pre-tokenizer 'qwen4'); need >= 1.1.1" >&2
         exit 1
       fi
