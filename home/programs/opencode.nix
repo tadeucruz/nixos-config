@@ -33,7 +33,14 @@ let
       inherit name;
       capabilities = {
         tools = true;
-        reasoning.supported = true;
+        reasoning = {
+          supported = true;
+          effort = [
+            "medium"
+            "low"
+            "xhigh"
+          ];
+        };
       };
       compatibility.reasoningField = "reasoning_content";
       limit = { inherit context output; };
@@ -61,7 +68,7 @@ in
           models."unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL" = localModel {
             name = "Qwen3.8-27B UD-Q3_K_XL";
             context = 32768;
-            output = 32768;
+            output = 8192;
           };
         };
         qwen-citadel = mkLocal {
@@ -70,7 +77,7 @@ in
           models."unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL" = localModel {
             name = "Qwen3.8-27B UD-Q4_K_XL";
             context = 65536;
-            output = 65536;
+            output = 16384;
           };
         };
         qwen-prothean = mkLocal {
@@ -79,7 +86,7 @@ in
           models."unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL" = localModel {
             name = "Qwen3.8-27B UD-Q2_K_XL";
             context = 16384;
-            output = 16384;
+            output = 4096;
           };
         };
       };

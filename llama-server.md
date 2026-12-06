@@ -14,13 +14,30 @@ and flags for the current hostname, kills a stale `llama-server`, and runs in th
 foreground. Single-user, so it always uses `-np 1` and `-c` is the full
 per-request context.
 
-| Host | `qwen3.8` | `qwen4` |
-| --- | --- | --- |
-| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k |
-| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k |
-| prothean | `UD-Q2_K_XL`, 16k | `UD-IQ1_S`, 8k |
+| Host | `qwen3.8` | `qwen4` | effort / think budget |
+| --- | --- | --- | --- |
+| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `medium` / 3072 |
+| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `medium` / 2048 |
+| prothean | `UD-Q2_K_XL`, 16k | `UD-IQ1_S`, 8k | `medium` / 1024 |
 
 `qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
+
+### Reasoning effort
+
+The template defaults to `reasoning_effort='xhigh'` when nothing sets it, and
+xhigh injects "think carefully… consider plausible alternatives" into the system
+prompt. On a dense 27B at ~13 tok/s (normandy) that is minutes of CoT before the
+first token of the answer, and in agent loops it never converges. `local-ai`
+therefore passes `--reasoning-effort medium` (medium injects no instruction at
+all), `--reasoning-budget <tokens>` as a hard ceiling on the think trace, and
+`--no-reasoning-preserve` so the previous turns' CoT is not replayed.
+
+Only `low`, `medium` and `xhigh` are valid for this template — `high` is remapped
+to `xhigh` and anything else raises a template exception (`minimal`, `max`).
+
+pi picks per session (`/thinking`) because it sends `reasoning_effort` through
+`chat_template_kwargs`; opencode's local models declare
+`capabilities.reasoning.effort` and fall back to the server default.
 
 ## Notes
 
@@ -31,9 +48,13 @@ per-request context.
 - `--reasoning-format deepseek` puts the think trace in
   `message.reasoning_content` (default is `auto`, same effect). Without it the
   tokens land in `content` and pi shows the whole CoT as the answer.
-- pi hides thinking behind its own toggle: it sends
-  `chat_template_kwargs.enable_thinking`, which the model's template honors, so
-  the server flag is only a default.
+- pi hides thinking behind its own toggle: with `thinkingFormat: "chat-template"`
+  it sends `chat_template_kwargs` (`enable_thinking`, `reasoning_effort`,
+  `preserve_thinking: false`). The `qwen-chat-template` format would ignore
+  effort and hardcode `preserve_thinking: true`.
+- `maxTokens`/`output` stay at a quarter of the context (`8192`/`16384`/`4096`):
+  prompt + completion must fit `-c`, otherwise llama.cpp shifts the context and
+  drops the system prompt (and with it the effort instruction).
 - `--alias` must equal the `id` in `home/programs/pi/models.json` and the model
   key in `home/programs/opencode.nix`, otherwise the clients list a model the
   server does not advertise.
@@ -112,6 +133,9 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
   HF); Q8_0 reduz ~6% de KLD sobre o IQ4_NL padrão.
 - `--alias` precisa casar com o `id` em `home/programs/pi/models.json` e
   `home/programs/opencode.nix`.
+- `local-ai` também passa `--reasoning-effort medium --reasoning-budget <n>
+  --no-reasoning-preserve` (ver [Reasoning effort](#reasoning-effort)); os
+  comandos crus acima os omitem por brevidade.
 
 ## Qwen3.8-27B
 
@@ -131,7 +155,8 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
   -np 1 \
   -c 65536 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --reasoning-effort medium --reasoning-budget 3072 --no-reasoning-preserve
 ```
 
 ### prothean (RTX 3060, 6 GB + 14 GB RAM) — medido
@@ -145,7 +170,8 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
   -c 16384 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --fit on --fit-ctx 16384 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --reasoning-effort medium --reasoning-budget 1024 --no-reasoning-preserve
 ```
 
 ### normandy (M4 Pro, 24 GB unified) — não testado
@@ -158,7 +184,8 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
   -np 1 \
   -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --reasoning-effort medium --reasoning-budget 2048 --no-reasoning-preserve
 ```
 
 ### Qwen3.8 notes
@@ -169,7 +196,7 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
   1-2 GB de folga; no citadel só baixando o contexto pra 32k.
 - Sampling: thinking `temp=1.0 top_p=0.95 top_k=20 min_p=0`; non-thinking
   `temp=0.7 top_p=0.80 presence_penalty=1.5`.
-- Reasoning effort via `--chat-template-kwargs '{"reasoning_effort":"medium"}'`
-  (`xhigh` default, `medium`, `low`, `none`).
+- Reasoning effort via `--reasoning-effort` (`xhigh` default, `medium`, `low`);
+  ver [Reasoning effort](#reasoning-effort).
 - Qwen4 é melhor em coding agentic (DeepSWE 61.8 vs 42.2) e mais rápido; Qwen3.8
   ganha em contexto e visão, e roda em qualquer host.

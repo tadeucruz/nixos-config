@@ -41,6 +41,10 @@ let
       -np 1 --jinja -fa on
       --cache-type-k q8_0 --cache-type-v q8_0
       --temp 1.0 --top-p 0.95 --top-k 20
+      # Replaying the previous turns' CoT makes the model re-plan what it already
+      # decided, one spiral per tool call.
+      --no-reasoning-preserve
+      --reasoning-budget-message "Stop analyzing; answer with what you have."
     )
 
     case "$model" in
@@ -49,15 +53,18 @@ let
         case "$host" in
           citadel)
             quant="UD-Q4_K_XL"; ctx=65536
+            effort="medium"; budget=3072
             extra=(--min-p 0.0)
             ;;
           normandy)
             quant="UD-Q3_K_XL"; ctx=32768
+            effort="medium"; budget=2048
             extra=(--min-p 0.0)
             ;;
           prothean)
             # 6 GB VRAM + 8.7 GB free RAM: let --fit decide how much lands on the GPU.
             quant="UD-Q2_K_XL"; ctx=16384
+            effort="medium"; budget=1024
             extra=(--min-p 0.0 --fit on --fit-ctx 16384)
             ;;
           *)
@@ -71,6 +78,7 @@ let
         case "$host" in
           citadel)
             quant="UD-IQ3_XXS"; ctx=32768
+            effort="medium"; budget=3072
             extra=(
               --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
               --spec-type draft-mtp --spec-draft-n-max 2
@@ -81,6 +89,7 @@ let
           normandy)
             # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
             quant="UD-IQ2_XS"; ctx=32768
+            effort="medium"; budget=2048
             extra=(
               --load-mode mmap --lazy-mode on
               --spec-type draft-mtp --spec-draft-n-max 2
@@ -90,6 +99,7 @@ let
           prothean)
             # 1-bit only; small quants loop, hence min-p/presence.
             quant="UD-IQ1_S"; ctx=8192
+            effort="medium"; budget=1024
             extra=(
               --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
               --spec-type draft-mtp --spec-draft-n-max 2
@@ -128,8 +138,9 @@ let
       done
     fi
 
-    echo "local-ai: $host -> $alias (ctx $ctx)" >&2
-    exec llama-server -hf "$alias" -c "$ctx" "''${common[@]}" "''${extra[@]}" --alias "$alias"
+    echo "local-ai: $host -> $alias (ctx $ctx, effort $effort, think budget $budget)" >&2
+    exec llama-server -hf "$alias" -c "$ctx" "''${common[@]}" "''${extra[@]}" \
+      --reasoning-effort "$effort" --reasoning-budget "$budget" --alias "$alias"
   '';
 in
 {
