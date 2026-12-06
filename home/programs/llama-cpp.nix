@@ -233,7 +233,7 @@ let
     # `--hf repo:quant` only resolves files named after the repo; these are not.
     hf=(-hf "$alias")
     if [[ -n "''${hf_file:-}" ]]; then
-      hf=(-hf-repo "$repo" -hf-file "$hf_file")
+      hf=(--hf-repo "$repo" --hf-file "$hf_file")
     fi
 
     # Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
