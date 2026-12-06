@@ -172,4 +172,11 @@ in
       cli = true;
     };
   };
+
+  # OpenCode 2 rewrites these files from the TUI. Force the Nix version on every
+  # activation so accidental in-app changes are discarded on the next switch.
+  xdg.configFile = {
+    "opencode/opencode.json".force = true;
+    "opencode/cli.json".force = true;
+  };
 }
