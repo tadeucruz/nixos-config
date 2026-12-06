@@ -252,8 +252,10 @@ KV fica barato mesmo em 256k:
 | q4_0 | 1.5 GB | 6.0 GB |
 
 `Q4_K_M` (21.7 GB) não cabe nos 20 GB da 7900 XT com KV nenhum, então o perfil
-mantém os experts em RAM e só atenção + KV na VRAM: `--n-cpu-moe 8` em 32k,
-`--cpu-moe` (todos os 40) quando o contexto cresce.
+mantém os experts em RAM e só atenção + KV na VRAM: `--n-cpu-moe 12` em 256k,
+`--cpu-moe` (todos os 40) quando o contexto cresce. Cada camada de experts custa
+~490 MB: 8 camadas em 256k deixam só 0.85 GB livres e o `cudaMalloc` dos compute
+buffers (~1 GB) falha; 12 deixam ~2.8 GB.
 
 ### 256k (perfil padrão, sem YaRN) — validado
 

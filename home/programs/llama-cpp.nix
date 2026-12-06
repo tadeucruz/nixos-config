@@ -200,11 +200,13 @@ let
             # full attention (full_attention_interval=4).
             quant="Q4_K_M"; ctx=262144
             effort="medium"; budget=3072
-            # The 21.7 GB file plus ~2.9 GB of KV does not fit the 20 GB card, so
-            # the experts of the first N layers stay in RAM (~450 MB per layer).
+            # The 21.7 GB file plus ~2.9 GB of KV at 256k does not fit the 20 GB
+            # card, so the experts of the first N layers stay in RAM (~490 MB per
+            # layer). 8 layers leave only 0.85 GB for the ~1 GB of compute
+            # buffers and cudaMalloc fails; 12 leaves ~2.8 GB.
             # --no-mmproj frees the 0.9 GB vision encoder this text model never
             # uses: it is headroom for the MTP draft context and graph buffers.
-            extra=(--min-p 0.0 --n-cpu-moe 8 --no-mmproj)
+            extra=(--min-p 0.0 --n-cpu-moe 12 --no-mmproj)
             ;;
           normandy)
             # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
