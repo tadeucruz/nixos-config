@@ -135,8 +135,8 @@
             "high": null,
             "xhigh": "xhigh"
           },
-          "contextWindow": 16384,
-          "maxTokens": 4096,
+          "contextWindow": 8192,
+          "maxTokens": 2048,
           "samplingParams": {
             "temperature": 1,
             "top_p": 0.95,

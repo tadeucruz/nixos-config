@@ -85,8 +85,8 @@ in
           baseURL = "http://prothean:9931/v1";
           models."unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL" = localModel {
             name = "Qwen3.8-27B UD-Q2_K_XL";
-            context = 16384;
-            output = 4096;
+            context = 8192;
+            output = 2048;
           };
         };
       };

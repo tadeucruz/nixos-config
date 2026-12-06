@@ -18,7 +18,7 @@ per-request context.
 | --- | --- | --- | --- |
 | citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `medium` / 3072 |
 | normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `medium` / 2048 |
-| prothean | `UD-Q2_K_XL`, 16k | `UD-IQ1_S`, 8k | `medium` / 1024 |
+| prothean | `UD-Q2_K_XL`, 8k | `UD-IQ1_S`, 8k | `low` / 512 |
 
 `qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
 
@@ -52,7 +52,7 @@ pi picks per session (`/thinking`) because it sends `reasoning_effort` through
   it sends `chat_template_kwargs` (`enable_thinking`, `reasoning_effort`,
   `preserve_thinking: false`). The `qwen-chat-template` format would ignore
   effort and hardcode `preserve_thinking: true`.
-- `maxTokens`/`output` stay at a quarter of the context (`8192`/`16384`/`4096`):
+- `maxTokens`/`output` stay at a quarter of the context (`8192`/`16384`/`2048`):
   prompt + completion must fit `-c`, otherwise llama.cpp shifts the context and
   drops the system prompt (and with it the effort instruction).
 - `--alias` must equal the `id` in `home/programs/pi/models.json` and the model
@@ -161,17 +161,21 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
 
 ### prothean (RTX 3060, 6 GB + 14 GB RAM) — medido
 
-`UD-Q2_K_XL`, `-c 16384`, **~4.2 tok/s**, 4.7 GB de 6.1 GB de VRAM. Serve pra
-teste, não pra trabalho — o Qwen4 no mesmo host é mais rápido (3B ativos).
+`UD-Q2_K_XL`, **~4.2 tok/s** com `-c 16384`, 4.7 GB de 6.1 GB de VRAM. Serve
+pra teste, não pra trabalho — o Qwen4 no mesmo host é mais rápido (3B ativos).
+
+O contexto caiu pra 8k e o `--fit-target 512` reserva só 512 MB pro driver: a KV
+cache q8_0 encurta e o `--fit` consegue empurrar mais camadas pra VRAM. Effort
+`low`/budget 512 porque a 4 tok/s cada mil tokens de CoT custa 4 minutos.
 
 ```bash
 llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
   -np 1 \
-  -c 16384 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 16384 \
+  -c 8192 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 8192 --fit-target 512 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --reasoning-effort medium --reasoning-budget 1024 --no-reasoning-preserve
+  --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve
 ```
 
 ### normandy (M4 Pro, 24 GB unified) — não testado
