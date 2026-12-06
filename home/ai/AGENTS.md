@@ -36,7 +36,7 @@ For small/obvious changes (typo fix, single value change), just do it.
 
 - Don't write obvious comments. `# enable nginx` above
   `services.nginx.enable = true` is noise
-- Only comment when the code isn't self-explanatory
+- Only comment when the code isn't self-explanatory or can be easily misinterpreted by the person reading
 - When commenting, explain **why** (the reasoning, the gotcha, the constraint),
   never **what** (which the code already shows)
 - Remove existing noise comments when touching code nearby
