@@ -169,8 +169,10 @@ let
             extra=(--min-p 0.0)
             ;;
           prothean)
-            # Everything in VRAM: 4.9 GB + ~0.6 GB of KV at 8k, no mmproj.
-            quant="IQ2_M"; ctx=8192
+            # IQ2_M is corrupt upstream (zeros at the start of the blob on HF), so
+            # this is the next quant down that still fits a 6 GB card: 5.7 GB of
+            # weights + 0.6 GB of KV, --fit parks the overflow layers on the CPU.
+            quant="IQ3_M"; ctx=8192
             effort="low"; budget=512
             extra=(
               --min-p 0.0 --fit on --fit-ctx 8192 --fit-target 512 --no-mmproj

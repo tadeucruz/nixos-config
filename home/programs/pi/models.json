@@ -408,8 +408,8 @@
           ]
         },
         {
-          "id": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M",
-          "name": "Qwen3.5-9B Defiant Fable MTP-IQ2_M",
+          "id": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ3_M",
+          "name": "Qwen3.5-9B Defiant Fable MTP-IQ3_M",
           "reasoning": true,
           "contextWindow": 8192,
           "maxTokens": 2048,

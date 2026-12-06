@@ -133,9 +133,9 @@ in
             context = 8192;
             output = 2048;
           };
-          models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M" =
+          models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ3_M" =
             localModel {
-              name = "Qwen3.5-9B Defiant Fable MTP-IQ2_M";
+              name = "Qwen3.5-9B Defiant Fable MTP-IQ3_M";
               context = 8192;
               output = 2048;
               effort = null;
