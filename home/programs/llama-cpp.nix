@@ -194,9 +194,13 @@ let
           citadel)
             repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
             stem="Ornith-1.5-35B"
-            quant="Q4_K_M"; ctx=32768
+            # 256k is the model's native window; going past it needs YaRN
+            # (--rope-scaling yarn --rope-scale 4), which llama.cpp applies to
+            # every request. KV stays small because only 10 of 41 layers are
+            # full attention (full_attention_interval=4).
+            quant="Q4_K_M"; ctx=262144
             effort="medium"; budget=3072
-            # The 21.7 GB file plus ~1.5 GB of KV does not fit the 20 GB card, so
+            # The 21.7 GB file plus ~2.9 GB of KV does not fit the 20 GB card, so
             # the experts of the first N layers stay in RAM (~450 MB per layer).
             # --no-mmproj frees the 0.9 GB vision encoder this text model never
             # uses: it is headroom for the MTP draft context and graph buffers.

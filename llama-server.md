@@ -234,3 +234,45 @@ llama-server --hf-repo DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-N
   --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve \
   --alias DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M
 ```
+
+## Ornith-1.5-35B-A3B (citadel)
+
+MoE 35B total / 3B ativos, arch `qwen35moe` (llama.cpp 1.1.0 já suporta). Contexto
+**nativo 262144**; YaRN (`factor 4`) estende pra ~1M, mas é estático — o fator
+vale pra todo request, inclusive os curtos, então só ligue quando precisar.
+
+Arch é híbrida: `full_attention_interval=4` sobre 41 blocks, ou seja só **10
+camadas têm KV**; as outras 31 são `linear_attention` com estado fixo. Por isso o
+KV fica barato mesmo em 256k:
+
+| KV | @256k | @1M |
+| --- | --- | --- |
+| f16 | 5.4 GB | 21.5 GB |
+| q8_0 | 2.9 GB | 11.4 GB |
+| q4_0 | 1.5 GB | 6.0 GB |
+
+`Q4_K_M` (21.7 GB) não cabe nos 20 GB da 7900 XT com KV nenhum, então o perfil
+mantém os experts em RAM e só atenção + KV na VRAM: `--n-cpu-moe 8` em 32k,
+`--cpu-moe` (todos os 40) quando o contexto cresce.
+
+### 256k (perfil padrão, sem YaRN) — validado
+
+Needle-in-haystack 4/4 a 97% da janela, com `-c 131072` e `--rope-scale 2`.
+
+### 1M (YaRN, sob demanda) — validado
+
+4/4 needles a ~900k. Prefill medido: **~920 tok/s a 99k**, **~286 tok/s a 900k**
+(o custo fica entre linear e O(n²) justamente porque 31 camadas são recurrent).
+1M cheio ≈ 60 min de prefill.
+
+```bash
+llama-server -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \
+  -np 1 -c 1048576 \
+  --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144 \
+  --cpu-moe --load-mode mmap --lazy-mode on --no-mmproj \
+  -fa on -ctk q8_0 -ctv q8_0 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
+```
+
+Sem `--spec-type draft-mtp`: o draft teria um KV de 1M próprio. Se a alocação do
+KV falhar, `-ctk q4_0 -ctv q4_0` derruba de 11.4 pra 6.0 GB.

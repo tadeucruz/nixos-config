@@ -275,8 +275,8 @@
           "id": "ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M",
           "name": "Ornith-1.5-35B-A3B Q4_K_M",
           "reasoning": true,
-          "contextWindow": 32768,
-          "maxTokens": 8192,
+          "contextWindow": 262144,
+          "maxTokens": 16384,
           "samplingParams": {
             "temperature": 1,
             "top_p": 0.95,

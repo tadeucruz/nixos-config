@@ -114,8 +114,8 @@ in
             };
           models."ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M" = localModel {
             name = "Ornith-1.5-35B-A3B Q4_K_M";
-            context = 32768;
-            output = 8192;
+            context = 262144;
+            output = 16384;
             effort = null;
           };
           models."unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS" = localModel {
