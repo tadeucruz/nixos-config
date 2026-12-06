@@ -84,6 +84,14 @@
         "aarch64-darwin"
       ];
 
+      hmModule = hmInput: hostname: {
+        home-manager.useGlobalPkgs = true;
+        home-manager.useUserPackages = true;
+        home-manager.backupFileExtension = "backup";
+        home-manager.extraSpecialArgs = { inherit inputs username hostname; };
+        home-manager.users.${username} = import ./home/hosts/${hostname}.nix;
+      };
+
       mkHost =
         nixpkgsSource: hostname: extraModules:
         nixpkgsSource.lib.nixosSystem {
@@ -95,13 +103,7 @@
             nix-flatpak.nixosModules.nix-flatpak
             inputs.agenix.nixosModules.default
             home-manager.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "backup";
-              home-manager.extraSpecialArgs = { inherit inputs username hostname; };
-              home-manager.users.${username} = import ./home/hosts/${hostname}.nix;
-            }
+            (hmModule home-manager hostname)
           ]
           ++ extraModules;
         };
@@ -116,13 +118,7 @@
 
             inputs.agenix.darwinModules.default
             home-manager.darwinModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "backup";
-              home-manager.extraSpecialArgs = { inherit inputs username hostname; };
-              home-manager.users.${username} = import ./home/hosts/${hostname}.nix;
-            }
+            (hmModule home-manager hostname)
           ];
         };
 
@@ -136,13 +132,7 @@
 
             inputs.agenix.nixosModules.default
             home-manager-stable.nixosModules.home-manager
-            {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "backup";
-              home-manager.extraSpecialArgs = { inherit inputs username hostname; };
-              home-manager.users.${username} = import ./home/hosts/${hostname}.nix;
-            }
+            (hmModule home-manager-stable hostname)
           ]
           ++ extraModules;
         };
