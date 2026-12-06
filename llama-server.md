@@ -239,7 +239,8 @@ llama-server --hf-repo DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-N
 
 MoE 35B total / 3B ativos, arch `qwen35moe` (llama.cpp 1.1.0 já suporta). Contexto
 **nativo 262144**; YaRN (`factor 4`) estende pra ~1M, mas é estático — o fator
-vale pra todo request, inclusive os curtos, então só ligue quando precisar.
+vale pra todo request, inclusive os curtos. O perfil do citadel aceita esse custo
+pra ter 1M sempre disponível.
 
 Arch é híbrida: `full_attention_interval=4` sobre 41 blocks, ou seja só **10
 camadas têm KV**; as outras 31 são `linear_attention` com estado fixo. Por isso o
@@ -252,20 +253,18 @@ KV fica barato mesmo em 256k:
 | q4_0 | 1.5 GB | 6.0 GB |
 
 `Q4_K_M` (21.7 GB) não cabe nos 20 GB da 7900 XT com KV nenhum, então o perfil
-mantém os experts em RAM e só atenção + KV na VRAM: `--n-cpu-moe 12` em 256k,
-`--cpu-moe` (todos os 40) quando o contexto cresce. Cada camada de experts custa
-~490 MB: 8 camadas em 256k deixam só 0.85 GB livres e o `cudaMalloc` dos compute
-buffers (~1 GB) falha; 12 deixam ~2.8 GB.
+roda em `--cpu-moe`: todos os experts na RAM (~490 MB por camada) e só atenção +
+KV na VRAM. Sem MTP — o draft exigiria um segundo KV de 1M. Se quiser 256k sem
+YaRN, `--n-cpu-moe 12` deixa ~2.8 GB de folga (8 deixavam só 0.85 GB e o
+`cudaMalloc` dos compute buffers falhava).
 
-### 256k (perfil padrão, sem YaRN) — validado
+### Números
 
-Needle-in-haystack 4/4 a 97% da janela, com `-c 131072` e `--rope-scale 2`.
+Needle-in-haystack 4/4 a 97% da janela e 4/4 a ~900k com YaRN. Prefill medido:
+**~920 tok/s a 99k**, **~286 tok/s a 900k** — o custo fica entre linear e O(n²)
+justamente porque 31 das 41 camadas são recurrent. 1M cheio ≈ 60 min de prefill.
 
-### 1M (YaRN, sob demanda) — validado
-
-4/4 needles a ~900k. Prefill medido: **~920 tok/s a 99k**, **~286 tok/s a 900k**
-(o custo fica entre linear e O(n²) justamente porque 31 camadas são recurrent).
-1M cheio ≈ 60 min de prefill.
+### 1M (padrão no citadel, YaRN scale 4) — validado a 900k
 
 ```bash
 llama-server -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \

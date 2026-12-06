@@ -170,12 +170,13 @@ let
             ;;
           prothean)
             # IQ2_M is corrupt upstream (zeros at the start of the blob on HF), so
-            # this is the next quant down that still fits a 6 GB card: 5.7 GB of
-            # weights + 0.6 GB of KV, --fit parks the overflow layers on the CPU.
-            quant="IQ3_M"; ctx=8192
+            # IQ3_M weights (~5.7 GB) plus KV at ~12k barely fit a 6 GB card;
+            # --fit parks the overflow layers on the CPU. 12288 is the sweet
+            # spot: 16384 would push KV past the 512 MB driver margin.
+            quant="IQ3_M"; ctx=12288
             effort="low"; budget=512
             extra=(
-              --min-p 0.0 --fit on --fit-ctx 8192 --fit-target 512 --no-mmproj
+              --min-p 0.0 --fit on --fit-ctx 12288 --fit-target 512 --no-mmproj
             )
             ;;
           *)
@@ -194,19 +195,22 @@ let
           citadel)
             repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
             stem="Ornith-1.5-35B"
-            # 256k is the model's native window; going past it needs YaRN
-            # (--rope-scaling yarn --rope-scale 4), which llama.cpp applies to
-            # every request. KV stays small because only 10 of 41 layers are
-            # full attention (full_attention_interval=4).
-            quant="Q4_K_M"; ctx=262144
+            # Native window is 256k; 1M needs YaRN at scale 4, which llama.cpp
+            # applies statically to every request (the 35B card only validates
+            # factor 4, so this is the documented ceiling). KV stays affordable
+            # because only 10 of 41 layers are full attention.
+            quant="Q4_K_M"; ctx=1048576
             effort="medium"; budget=3072
-            # The 21.7 GB file plus ~2.9 GB of KV at 256k does not fit the 20 GB
-            # card, so the experts of the first N layers stay in RAM (~490 MB per
-            # layer). 8 layers leave only 0.85 GB for the ~1 GB of compute
-            # buffers and cudaMalloc fails; 12 leaves ~2.8 GB.
-            # --no-mmproj frees the 0.9 GB vision encoder this text model never
-            # uses: it is headroom for the MTP draft context and graph buffers.
-            extra=(--min-p 0.0 --n-cpu-moe 12 --no-mmproj)
+            # At 1M the KV alone is 11.4 GB, so every expert layer goes to RAM
+            # (~490 MB each) and only attention + KV stay on the 20 GB card:
+            # ~1.95 GB of weights + 11.4 GB of KV + ~1 GB of buffers.
+            # --no-mmproj frees the 0.9 GB vision encoder this text model never uses.
+            extra=(
+              --min-p 0.0 --cpu-moe --no-mmproj
+              --load-mode mmap --lazy-mode on
+              --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
+            )
+            no_mtp=1
             ;;
           normandy)
             # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
@@ -231,7 +235,10 @@ let
             exit 1
             ;;
         esac
-        extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+        # The draft would need a second 1M KV cache, so citadel skips MTP.
+        if [[ -z "''${no_mtp:-}" ]]; then
+          extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+        fi
         hf_file="$stem-$quant.gguf"
         ;;
       *)
