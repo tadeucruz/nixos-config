@@ -84,6 +84,12 @@ in
               output = 4096;
               effort = null;
             };
+          models."ornith-ai/Ornith-1.5-9B-GGUF:Q8_0" = localModel {
+            name = "Ornith-1.5-9B Q8_0";
+            context = 32768;
+            output = 8192;
+            effort = null;
+          };
         };
         qwen-citadel = mkLocal {
           name = "Citadel";
@@ -100,6 +106,12 @@ in
               output = 8192;
               effort = null;
             };
+          models."ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M" = localModel {
+            name = "Ornith-1.5-35B-A3B Q4_K_M";
+            context = 32768;
+            output = 8192;
+            effort = null;
+          };
         };
         qwen-prothean = mkLocal {
           name = "Prothean";
@@ -116,6 +128,12 @@ in
               output = 2048;
               effort = null;
             };
+          models."ornith-ai/Ornith-1.5-9B-GGUF:Q4_K_M" = localModel {
+            name = "Ornith-1.5-9B Q4_K_M";
+            context = 4096;
+            output = 1024;
+            effort = null;
+          };
         };
       };
     };

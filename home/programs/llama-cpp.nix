@@ -26,6 +26,7 @@ let
       qwen3.8   Qwen3.8-27B dense, 256K context
       qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
       qwen3.5   Qwen3.5-9B dense, 256K context, embedded MTP
+      ornith-1.5 Ornith-1.5 (9B, or 35B-A3B on citadel), embedded MTP
     EOF
     }
 
@@ -146,6 +147,46 @@ let
             ;;
         esac
         extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+        alias="$repo:MTP-$quant"
+        hf_file="$stem-$quant.gguf"
+        ;;
+      ornith-1.5|ornith15|ornith)
+        # Ornith-1.5 publishes Q4 and up only, so "best model fully in VRAM" is
+        # the 9B everywhere but citadel, where the 35B MoE fits with its experts
+        # kept in RAM (-cmoe): only 8 of 256 experts are read per token.
+        case "$host" in
+          citadel)
+            repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
+            stem="Ornith-1.5-35B"
+            quant="Q4_K_M"; ctx=32768
+            effort="medium"; budget=3072
+            extra=(--min-p 0.0 --cpu-moe)
+            ;;
+          normandy)
+            # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
+            repo="ornith-ai/Ornith-1.5-9B-GGUF"
+            stem="Ornith-1.5-9B"
+            quant="Q8_0"; ctx=32768
+            effort="medium"; budget=2048
+            extra=(--min-p 0.0)
+            ;;
+          prothean)
+            # 5.8 GB of weights + 0.3 GB of KV at 4k: the only Ornith that fits.
+            repo="ornith-ai/Ornith-1.5-9B-GGUF"
+            stem="Ornith-1.5-9B"
+            quant="Q4_K_M"; ctx=4096
+            effort="low"; budget=512
+            extra=(
+              --min-p 0.0 --fit on --fit-ctx 4096 --fit-target 512 --no-mmproj
+            )
+            ;;
+          *)
+            echo "local-ai: no tuning for host '$host' (ornith-1.5)" >&2
+            exit 1
+            ;;
+        esac
+        extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+        hf_file="$stem-$quant.gguf"
         ;;
       *)
         usage >&2
@@ -153,12 +194,11 @@ let
         ;;
     esac
 
-    # `--hf repo:quant` only matches files named after the repo; DavidAU's are not.
-    alias="$repo:$quant"
+    alias="''${alias:-$repo:$quant}"
+    # `--hf repo:quant` only resolves files named after the repo; these are not.
     hf=(-hf "$alias")
-    if [[ -n "''${stem:-}" ]]; then
-      hf=(-hf-repo "$repo" -hf-file "$stem-$quant.gguf")
-      alias="$repo:MTP-$quant"
+    if [[ -n "''${hf_file:-}" ]]; then
+      hf=(-hf-repo "$repo" -hf-file "$hf_file")
     fi
 
     # Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
