@@ -189,15 +189,21 @@ let
         ;;
       ornith-1.5|ornith15|ornith)
         # Ornith-1.5 publishes Q4 and up only, so "best model fully in VRAM" is
-        # the 9B everywhere but citadel, where the 35B MoE fits with its experts
-        # kept in RAM (-cmoe): only 8 of 256 experts are read per token.
+        # the 9B everywhere but citadel, where only --fit makes the 35B fit.
         case "$host" in
           citadel)
             repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
             stem="Ornith-1.5-35B"
             quant="Q4_K_M"; ctx=32768
             effort="medium"; budget=3072
-            extra=(--min-p 0.0 --cpu-moe)
+            # --fit decides the split instead of forcing every expert to the CPU.
+            # --load-mode none is what the loader asks for once tensors land on
+            # the CPU; if RAM (30 GB) gets tight, drop it and keep mmap.
+            extra=(
+              --min-p 0.0
+              --fit on --fit-ctx 32768 --fit-target 512
+              --load-mode none
+            )
             ;;
           normandy)
             # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
