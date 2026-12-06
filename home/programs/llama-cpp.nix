@@ -25,6 +25,7 @@ let
     models:
       qwen3.8   Qwen3.8-27B dense, 256K context
       qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
+      qwen3.5   Qwen3.5-9B dense, 256K context, embedded MTP
     EOF
     }
 
@@ -115,13 +116,50 @@ let
             ;;
         esac
         ;;
+      qwen3.5|qwen35|qwen3-5)
+        # File names here don't follow the `<repo>:<quant>` convention `-hf`
+        # resolves, so the exact file is named via --hf-file.
+        repo="DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF"
+        stem="Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP"
+        case "$host" in
+          citadel)
+            quant="Q5_K_M"; ctx=32768
+            effort="medium"; budget=3072
+            extra=(--min-p 0.0)
+            ;;
+          normandy)
+            quant="IQ4_XS"; ctx=16384
+            effort="medium"; budget=2048
+            extra=(--min-p 0.0)
+            ;;
+          prothean)
+            # Everything in VRAM: 4.9 GB + ~0.6 GB of KV at 8k, no mmproj.
+            quant="IQ2_M"; ctx=8192
+            effort="low"; budget=512
+            extra=(
+              --min-p 0.0 --fit on --fit-ctx 8192 --fit-target 512 --no-mmproj
+            )
+            ;;
+          *)
+            echo "local-ai: no tuning for host '$host' (qwen3.5)" >&2
+            exit 1
+            ;;
+        esac
+        extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+        ;;
       *)
         usage >&2
         exit 1
         ;;
     esac
 
+    # `--hf repo:quant` only matches files named after the repo; DavidAU's are not.
     alias="$repo:$quant"
+    hf=(-hf "$alias")
+    if [[ -n "''${stem:-}" ]]; then
+      hf=(-hf-repo "$repo" -hf-file "$stem-$quant.gguf")
+      alias="$repo:MTP-$quant"
+    fi
 
     # Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
     if [[ "$model" == qwen4* ]]; then
@@ -141,7 +179,7 @@ let
     fi
 
     echo "local-ai: $host -> $alias (ctx $ctx, effort $effort, think budget $budget)" >&2
-    exec llama-server -hf "$alias" -c "$ctx" "''${common[@]}" "''${extra[@]}" \
+    exec llama-server "''${hf[@]}" -c "$ctx" "''${common[@]}" "''${extra[@]}" \
       --reasoning-effort "$effort" --reasoning-budget "$budget" --alias "$alias"
   '';
 in

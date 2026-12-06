@@ -28,19 +28,26 @@ let
       name,
       context,
       output,
+      # Models whose template does not document `reasoning_effort` get `null` and
+      # fall back to the server default.
+      effort ? [
+        "medium"
+        "low"
+        "xhigh"
+      ],
     }:
     {
       inherit name;
       capabilities = {
         tools = true;
-        reasoning = {
-          supported = true;
-          effort = [
-            "medium"
-            "low"
-            "xhigh"
-          ];
-        };
+        reasoning =
+          if effort == null then
+            { supported = true; }
+          else
+            {
+              supported = true;
+              inherit effort;
+            };
       };
       compatibility.reasoningField = "reasoning_content";
       limit = { inherit context output; };
@@ -70,6 +77,13 @@ in
             context = 32768;
             output = 8192;
           };
+          models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ4_XS" =
+            localModel {
+              name = "Qwen3.5-9B Defiant Fable MTP-IQ4_XS";
+              context = 16384;
+              output = 4096;
+              effort = null;
+            };
         };
         qwen-citadel = mkLocal {
           name = "Citadel";
@@ -79,6 +93,13 @@ in
             context = 65536;
             output = 16384;
           };
+          models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-Q5_K_M" =
+            localModel {
+              name = "Qwen3.5-9B Defiant Fable MTP-Q5_K_M";
+              context = 32768;
+              output = 8192;
+              effort = null;
+            };
         };
         qwen-prothean = mkLocal {
           name = "Prothean";
@@ -88,6 +109,13 @@ in
             context = 8192;
             output = 2048;
           };
+          models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M" =
+            localModel {
+              name = "Qwen3.5-9B Defiant Fable MTP-IQ2_M";
+              context = 8192;
+              output = 2048;
+              effort = null;
+            };
         };
       };
     };

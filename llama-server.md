@@ -14,11 +14,11 @@ and flags for the current hostname, kills a stale `llama-server`, and runs in th
 foreground. Single-user, so it always uses `-np 1` and `-c` is the full
 per-request context.
 
-| Host | `qwen3.8` | `qwen4` | effort / think budget |
-| --- | --- | --- | --- |
-| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `medium` / 3072 |
-| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `medium` / 2048 |
-| prothean | `UD-Q2_K_XL`, 8k | `UD-IQ1_S`, 8k | `low` / 512 |
+| Host | `qwen3.8` | `qwen4` | `qwen3.5` | effort / think budget |
+| --- | --- | --- | --- | --- |
+| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `MTP-Q5_K_M`, 32k | `medium` / 3072 |
+| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `MTP-IQ4_XS`, 16k | `medium` / 2048 |
+| prothean | `UD-Q2_K_XL`, 8k | `UD-IQ1_S`, 8k | `MTP-IQ2_M`, 8k | `low` / 512 |
 
 `qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
 
@@ -204,3 +204,33 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
   ver [Reasoning effort](#reasoning-effort).
 - Qwen4 é melhor em coding agentic (DeepSWE 61.8 vs 42.2) e mais rápido; Qwen3.8
   ganha em contexto e visão, e roda em qualquer host.
+
+## Qwen3.5-9B (Defiant Fable, DavidAU)
+
+`DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF`.
+Dense 9B, 256K de contexto, arch `qwen35` com `nextn_predict_layers = 1` (MTP
+embutido) — roda no llama.cpp 1.1.0, sem bump de versão.
+
+Os nomes dos arquivos não seguem o padrão `<repo>:<quant>` que `-hf` resolve, então
+o `local-ai` passa `--hf-repo` + `--hf-file`, e o `--alias` (que tem que casar com
+os clientes) vira `<repo>:MTP-<quant>`.
+
+- KV cache: 4 kv-heads × 256 dim × 33 camadas em q8_0 ≈ 72 KB/token, ou seja
+  ~0,59 GB em 8k de contexto.
+- `--spec-type draft-mtp --spec-draft-n-max 2`: ganho real só se a aceitação
+  passar de 50%, e degrada com temp > 1 (o autor recomenda temp ≤ 1).
+- Prothean: `MTP-IQ2_M` (4,94 GB) + KV de 8k cabe inteiro na 3060 com
+  `--fit-target 512` e `--no-mmproj` (o mmproj de 0,92 GB gastaria VRAM à toa).
+
+### prothean (RTX 3060, 6 GB)
+
+```bash
+llama-server --hf-repo DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF \
+  --hf-file Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-IQ2_M.gguf \
+  -np 1 -c 8192 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 8192 --fit-target 512 --no-mmproj \
+  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve \
+  --alias DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M
+```
