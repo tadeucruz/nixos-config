@@ -33,13 +33,18 @@
         host = "192.168.0.2";
         proxy_port = 5059;
       };
-      # Always pull `:latest` before a job: the runner otherwise reuses the
-      # already-downloaded image and never picks up rebuilt images (e.g. the
-      # nix-ci-builder with make/python3).
-      container.force_pull = true;
-      # Job containers ship their own nix.conf, so mount ours (experimental
-      # features + GitHub access-tokens) instead of configuring the host.
-      container.options = "--volume /run/agenix/forgejo-nix-conf:/etc/nix/nix.conf:ro";
+      container = {
+        # Always pull `:latest` before a job: the runner otherwise reuses the
+        # already-downloaded image and never picks up rebuilt images (e.g. the
+        # nix-ci-builder with make/python3).
+        force_pull = true;
+        # Job containers ship their own nix.conf, so mount ours (experimental
+        # features + GitHub access-tokens) instead of configuring the host.
+        # `valid_volumes` is not optional here: the runner drops every bind mount
+        # when the list is empty (`sanitizeConfig` in act/container/docker/run.go).
+        options = "--volume /run/agenix/forgejo-nix-conf:/etc/nix/nix.conf:ro";
+        valid_volumes = [ "/run/agenix/forgejo-nix-conf" ];
+      };
     };
     secrets.server.connections.default.token_url = config.age.secrets.forgejo-runner-token.path;
   };
