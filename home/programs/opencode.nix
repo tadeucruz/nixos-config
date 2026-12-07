@@ -136,7 +136,10 @@ in
           models."DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ3_M" =
             localModel {
               name = "Qwen3.5-9B Defiant Fable MTP-IQ3_M";
-              context = 8192;
+              # Alinhado com o `local-ai` prothean (ctx=12288). Antes 8192 — número
+              # artificialmente baixo; o servidor serve 12288, então o opencode
+              # estava cortando ~50% de contexto de graça.
+              context = 12288;
               output = 2048;
               effort = null;
             };
