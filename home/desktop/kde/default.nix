@@ -73,10 +73,21 @@ in
       interval = slideInterval;
     };
 
+    # Plasma 6.8.3 leaves KWin output dimming stuck at 30% after idle/suspend
+    # (KDE bug 513809, fixed in 6.8.4). Drop this once nixpkgs ships 6.8.4.
     powerdevil = {
-      AC.powerProfile = "balanced";
-      battery.powerProfile = "powerSaving";
-      lowBattery.powerProfile = "powerSaving";
+      AC = {
+        powerProfile = "balanced";
+        dimDisplay.enable = false;
+      };
+      battery = {
+        powerProfile = "powerSaving";
+        dimDisplay.enable = false;
+      };
+      lowBattery = {
+        powerProfile = "powerSaving";
+        dimDisplay.enable = false;
+      };
     };
 
     # Declare `panels` here: `applications:` URIs survive GC, GUI-saved store
