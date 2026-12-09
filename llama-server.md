@@ -16,8 +16,8 @@ per-request context.
 
 | Host | `qwen3.8` | `qwen4` | `qwen3.5` | effort / think budget |
 | --- | --- | --- | --- | --- |
-| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `MTP-Q5_K_M`, 32k | `medium` / 3072 |
-| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `MTP-IQ4_XS`, 16k | `medium` / 2048 |
+| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `MTP-Q5_K_M`, 32k | `medium` / 3072 (`qwen4`: template default, 3072) |
+| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `MTP-IQ4_XS`, 16k | `medium` / 2048 (`qwen4`: template default, 2048) |
 | prothean | `UD-Q2_K_XL`, 8k | `UD-IQ1_S`, 8k | `MTP-IQ2_M`, 8k | `low` / 512 |
 
 `qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
@@ -34,6 +34,14 @@ all), `--reasoning-budget <tokens>` as a hard ceiling on the think trace, and
 
 Only `low`, `medium` and `xhigh` are valid for this template — `high` is remapped
 to `xhigh` and anything else raises a template exception (`minimal`, `max`).
+
+Qwen4's (compat) template is a different set: it accepts `xhigh`, `high`, `low`
+and `off` only, so `medium` raises `Unexpected reasoning effort medium`. It also
+raises when `enable_thinking=false` arrives with any effort other than `off`, so
+no server-side default can be safe there: `local-ai` sends no
+`--reasoning-effort` for `qwen4` and lets the template fall back to its own
+`high`. `--reasoning-budget` still caps the think trace; `prothean` passes `low`
+because its 1-bit quant needs the shorter trace to stay coherent.
 
 pi picks per session (`/thinking`) because it sends `reasoning_effort` through
 `chat_template_kwargs`; opencode's local models declare

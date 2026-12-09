@@ -114,10 +114,14 @@ let
         ;;
       qwen4|qwen-4)
         repo="unsloth/Qwen4-35B-A3B-GGUF"
+        # Qwen4's template only knows xhigh/high/low/off, and it raises when
+        # enable_thinking=false is paired with a non-off effort. Any server-side
+        # default would break thinking-off sessions, so send no flag at all and
+        # let the template fall back to its own 'high'.
         case "$host" in
           citadel)
             quant="UD-IQ3_XXS"; ctx=32768
-            effort="medium"; budget=3072
+            effort=""; budget=3072
             extra=(
               --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
               --spec-type draft-mtp --spec-draft-n-max 2
@@ -128,7 +132,7 @@ let
           normandy)
             # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
             quant="UD-IQ2_XS"; ctx=32768
-            effort="medium"; budget=2048
+            effort=""; budget=2048
             extra=(
               --load-mode mmap --lazy-mode on
               --spec-type draft-mtp --spec-draft-n-max 2
@@ -271,9 +275,10 @@ let
       done
     fi
 
-    echo "local-ai: $host -> $alias (ctx $ctx, effort $effort, think budget $budget)" >&2
+    echo "local-ai: $host -> $alias (ctx $ctx''${effort:+, effort $effort}''${budget:+, think budget $budget})" >&2
     exec llama-server "''${hf[@]}" -c "$ctx" "''${common[@]}" "''${extra[@]}" \
-      --reasoning-effort "$effort" --reasoning-budget "$budget" --alias "$alias"
+      ''${effort:+--reasoning-effort "$effort"} ''${budget:+--reasoning-budget "$budget"} \
+      --alias "$alias"
   '';
 in
 {
