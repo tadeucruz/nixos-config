@@ -52,7 +52,7 @@ pi picks per session (`/thinking`) because it sends `reasoning_effort` through
 - This build's `--flash-attn` takes a value (`on|off|auto`, default `auto`), so
   `-fa on` — bare `--flash-attn` swallows the next flag.
 - `-np 1` for single-user: the default is 4 slots and llama.cpp splits `-c`
-  across them, so `-c 65536` would give 16k per request.
+  across them, so `-c 500000` would give 16k per request.
 - `--reasoning-format deepseek` puts the think trace in
   `message.reasoning_content` (default is `auto`, same effect). Without it the
   tokens land in `content` and pi shows the whole CoT as the answer.
@@ -90,8 +90,8 @@ arquivo draft separado.
 llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
   --spec-type draft-mtp --spec-draft-n-max 2 \
-  -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 32768 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 500000 \
   --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
 ```
@@ -106,13 +106,12 @@ não economiza nada.
 llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
   --load-mode mmap --lazy-mode on \
   --spec-type draft-mtp --spec-draft-n-max 2 \
-  -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
 ```
 
-`UD-IQ3_XXS` (17.2 GB) só com `sudo sysctl iogpu.wired_limit_mb=20480` e
-contexto menor (`-c 16384`).
+`UD-IQ3_XXS` (17.2 GB) só com `sudo sysctl iogpu.wired_limit_mb=20480`.
 
 ### prothean (RTX 3060, 6 GB + 14 GB RAM)
 
@@ -123,8 +122,8 @@ do BF16 e quants 1-bit tendem a loopar. Serve pra validar, não como driver.
 llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
   --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
   --spec-type draft-mtp --spec-draft-n-max 2 \
-  -c 8192 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 8192 --fit-target 512 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 500000 --fit-target 512 \
   --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.01 --presence-penalty 1.5
 ```
@@ -155,13 +154,13 @@ Requisitos (RAM+VRAM): 1-bit 7-8 GB, 2-bit 9-11, 3-bit 12-14, 4-bit 16-19,
 
 ### citadel (RX 7900 XT, 20 GB) — medido
 
-`UD-Q4_K_XL`, `-c 65536`, **~17 tok/s** de decode, 21.1 GB de 21.5 GB de VRAM
-(98.5%). Sem folga pra MTP nesse contexto.
+`UD-Q4_K_XL`, `-c 500000`, **~17 tok/s** de decode (medido em 64k; o KV de
+500k é maior, então espere menos folga de VRAM). Sem espaço pra MTP.
 
 ```bash
 llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
   -np 1 \
-  -c 65536 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   --reasoning-effort medium --reasoning-budget 3072 --no-reasoning-preserve
@@ -169,18 +168,19 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
 
 ### prothean (RTX 3060, 6 GB + 14 GB RAM) — medido
 
-`UD-Q2_K_XL`, **~4.2 tok/s** com `-c 16384`, 4.7 GB de 6.1 GB de VRAM. Serve
-pra teste, não pra trabalho — o Qwen4 no mesmo host é mais rápido (3B ativos).
+`UD-Q2_K_XL`, **~4.2 tok/s** (medido em 16k; a 500k o `--fit` manda mais
+camadas pra RAM). Serve pra teste, não pra trabalho — o Qwen4 no mesmo host é
+mais rápido (3B ativos).
 
-O contexto caiu pra 8k e o `--fit-target 512` reserva só 512 MB pro driver: a KV
-cache q8_0 encurta e o `--fit` consegue empurrar mais camadas pra VRAM. Effort
+O `--fit-target 512` reserva só 512 MB pro driver, então o `--fit` empurra o
+máximo de camadas pra VRAM e o resto fica na RAM. Effort
 `low`/budget 512 porque a 4 tok/s cada mil tokens de CoT custa 4 minutos.
 
 ```bash
 llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
   -np 1 \
-  -c 8192 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 8192 --fit-target 512 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 500000 --fit-target 512 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve
@@ -194,7 +194,7 @@ Metal enxerga 17.8 GB e o 4-bit (16-19 GB) fica no limite, então comece pelo
 ```bash
 llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
   -np 1 \
-  -c 32768 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   --reasoning-effort medium --reasoning-budget 2048 --no-reasoning-preserve
@@ -203,9 +203,9 @@ llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
 ### Qwen3.8 notes
 
 - **`-np 1` importa**: o default é 4 slots e o llama.cpp divide o `-c` entre
-  eles — sem isso `-c 65536` entrega 16k por requisição.
+  eles — sem isso `-c 500000` entrega 16k por requisição.
 - MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) dá ~1.3x decode mas pede
-  1-2 GB de folga; no citadel só baixando o contexto pra 32k.
+  1-2 GB de folga; no citadel só com o contexto reduzido.
 - Sampling: thinking `temp=1.0 top_p=0.95 top_k=20 min_p=0`; non-thinking
   `temp=0.7 top_p=0.80 presence_penalty=1.5`.
 - Reasoning effort via `--reasoning-effort` (`xhigh` default, `medium`, `low`);
@@ -235,8 +235,8 @@ os clientes) vira `<repo>:MTP-<quant>`.
 ```bash
 llama-server --hf-repo DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF \
   --hf-file Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-IQ2_M.gguf \
-  -np 1 -c 8192 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 8192 --fit-target 512 --no-mmproj \
+  -np 1 -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj \
   --spec-type draft-mtp --spec-draft-n-max 2 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
   --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve \
@@ -272,16 +272,19 @@ Needle-in-haystack 4/4 a 97% da janela e 4/4 a ~900k com YaRN. Prefill medido:
 **~920 tok/s a 99k**, **~286 tok/s a 900k** — o custo fica entre linear e O(n²)
 justamente porque 31 das 41 camadas são recurrent. 1M cheio ≈ 60 min de prefill.
 
-### 1M (padrão no citadel, YaRN scale 4) — validado a 900k
+### 500k (padrão no citadel, YaRN scale 4)
+
+Contexto nativo é 262144; `--rope-scale 4` estende pra ~1M, mas o servidor roda
+500k pra caber no KV da 7900 XT.
 
 ```bash
 llama-server -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \
-  -np 1 -c 1048576 \
+  -np 1 -c 500000 \
   --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144 \
   --cpu-moe --load-mode mmap --lazy-mode on --no-mmproj \
   -fa on -ctk q8_0 -ctv q8_0 \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
 ```
 
-Sem `--spec-type draft-mtp`: o draft teria um KV de 1M próprio. Se a alocação do
-KV falhar, `-ctk q4_0 -ctv q4_0` derruba de 11.4 pra 6.0 GB.
+Sem `--spec-type draft-mtp`: o draft teria um KV de 500k próprio. Se a alocação
+do KV falhar, `-ctk q4_0 -ctv q4_0` derruba de 11.4 pra 6.0 GB.

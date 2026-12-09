@@ -23,9 +23,9 @@ let
     usage: local-ai [model]
 
     models:
-      qwen3.8   Qwen3.8-27B dense, 256K context
+      qwen3.8   Qwen3.8-27B dense, 500K context
       qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
-      qwen3.5   Qwen3.5-9B dense, 256K context, embedded MTP
+      qwen3.5   Qwen3.5-9B dense, 500K context, embedded MTP
       ornith-1.5 Ornith-1.5 (9B, or 35B-A3B on citadel), embedded MTP
 
     no model: runs the host default
@@ -89,22 +89,21 @@ let
         repo="unsloth/Qwen3.8-27B-GGUF"
         case "$host" in
           citadel)
-            quant="UD-Q4_K_XL"; ctx=65536
+            quant="UD-Q4_K_XL"; ctx=500000
             effort="medium"; budget=3072
             extra=(--min-p 0.0)
             ;;
           normandy)
-            quant="UD-Q3_K_XL"; ctx=32768
+            quant="UD-Q3_K_XL"; ctx=500000
             effort="medium"; budget=2048
             extra=(--min-p 0.0)
             ;;
           prothean)
-            # 6 GB VRAM + 8.7 GB free RAM: let --fit decide how much lands on the GPU.
-            # 8k context keeps the KV cache small enough to fit another layer batch;
+            # 6 GB VRAM + 8.7 GB free RAM: let --fit decide how much lands on the GPU;
             # 512 MB of headroom is what --fit-target leaves for the driver.
-            quant="UD-Q2_K_XL"; ctx=8192
+            quant="UD-Q2_K_XL"; ctx=500000
             effort="low"; budget=512
-            extra=(--min-p 0.0 --fit on --fit-ctx 8192 --fit-target 512)
+            extra=(--min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512)
             ;;
           *)
             echo "local-ai: no tuning for host '$host' (qwen3.8)" >&2
@@ -120,18 +119,18 @@ let
         # let the template fall back to its own 'high'.
         case "$host" in
           citadel)
-            quant="UD-IQ3_XXS"; ctx=32768
+            quant="UD-IQ3_XXS"; ctx=500000
             effort=""; budget=3072
             extra=(
               --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
               --spec-type draft-mtp --spec-draft-n-max 2
-              --fit on --fit-ctx 32768
+              --fit on --fit-ctx 500000
               --min-p 0.0
             )
             ;;
           normandy)
             # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
-            quant="UD-IQ2_XS"; ctx=32768
+            quant="UD-IQ2_XS"; ctx=500000
             effort=""; budget=2048
             extra=(
               --load-mode mmap --lazy-mode on
@@ -141,12 +140,12 @@ let
             ;;
           prothean)
             # 1-bit only; small quants loop, hence min-p/presence.
-            quant="UD-IQ1_S"; ctx=8192
+            quant="UD-IQ1_S"; ctx=500000
             effort="low"; budget=512
             extra=(
               --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
               --spec-type draft-mtp --spec-draft-n-max 2
-              --fit on --fit-ctx 8192 --fit-target 512
+              --fit on --fit-ctx 500000 --fit-target 512
               --min-p 0.01 --presence-penalty 1.5
             )
             ;;
@@ -163,24 +162,23 @@ let
         stem="Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP"
         case "$host" in
           citadel)
-            quant="Q5_K_M"; ctx=32768
+            quant="Q5_K_M"; ctx=500000
             effort="medium"; budget=3072
             extra=(--min-p 0.0)
             ;;
           normandy)
-            quant="IQ4_XS"; ctx=16384
+            quant="IQ4_XS"; ctx=500000
             effort="medium"; budget=2048
             extra=(--min-p 0.0)
             ;;
           prothean)
             # IQ2_M is corrupt upstream (zeros at the start of the blob on HF), so
-            # IQ3_M weights (~5.7 GB) plus KV at ~12k barely fit a 6 GB card;
-            # --fit parks the overflow layers on the CPU. 12288 is the sweet
-            # spot: 16384 would push KV past the 512 MB driver margin.
-            quant="IQ3_M"; ctx=12288
+            # IQ3_M weights (~5.7 GB) plus a 500k KV do not fit a 6 GB card;
+            # --fit parks the overflow layers on the CPU.
+            quant="IQ3_M"; ctx=500000
             effort="low"; budget=512
             extra=(
-              --min-p 0.0 --fit on --fit-ctx 12288 --fit-target 512 --no-mmproj
+              --min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj
             )
             ;;
           *)
@@ -199,15 +197,15 @@ let
           citadel)
             repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
             stem="Ornith-1.5-35B"
-            # Native window is 256k; 1M needs YaRN at scale 4, which llama.cpp
-            # applies statically to every request (the 35B card only validates
-            # factor 4, so this is the documented ceiling). KV stays affordable
-            # because only 10 of 41 layers are full attention.
-            quant="Q4_K_M"; ctx=1048576
+            # 500k needs YaRN scale 4 on the 256k native window; llama.cpp applies
+            # it statically to every request (the 35B only validates factor 4, so
+            # 1M would double the window past the validated ceiling). KV stays
+            # affordable because only 10 of 41 layers are full attention.
+            quant="Q4_K_M"; ctx=500000
             effort="medium"; budget=3072
-            # At 1M the KV alone is 11.4 GB, so every expert layer goes to RAM
-            # (~490 MB each) and only attention + KV stay on the 20 GB card:
-            # ~1.95 GB of weights + 11.4 GB of KV + ~1 GB of buffers.
+            # Every expert layer goes to RAM (~490 MB each) and only attention +
+            # KV stay on the 20 GB card: ~1.95 GB weights + ~5.7 GB of KV
+            # + ~1 GB of buffers.
             # --no-mmproj frees the 0.9 GB vision encoder this text model never uses.
             extra=(
               --min-p 0.0 --cpu-moe --no-mmproj
@@ -220,7 +218,7 @@ let
             # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
             repo="ornith-ai/Ornith-1.5-9B-GGUF"
             stem="Ornith-1.5-9B"
-            quant="Q8_0"; ctx=32768
+            quant="Q8_0"; ctx=500000
             effort="medium"; budget=2048
             extra=(--min-p 0.0)
             ;;
@@ -228,10 +226,10 @@ let
             # 5.8 GB of weights + 0.3 GB of KV at 4k: the only Ornith that fits.
             repo="ornith-ai/Ornith-1.5-9B-GGUF"
             stem="Ornith-1.5-9B"
-            quant="Q4_K_M"; ctx=4096
+            quant="Q4_K_M"; ctx=500000
             effort="low"; budget=512
             extra=(
-              --min-p 0.0 --fit on --fit-ctx 4096 --fit-target 512 --no-mmproj
+              --min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj
             )
             ;;
           *)
