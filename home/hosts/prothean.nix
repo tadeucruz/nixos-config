@@ -13,7 +13,7 @@
     ../programs/zsh.nix
     ../programs/tmux.nix
     ../programs/home-manager.nix
-    ../programs/llama-cpp.nix
+    ../programs/llama-cpp
     ../development.nix
     ../ai.nix
     ../programs/neovim.nix
