@@ -5,23 +5,11 @@ usage() {
 usage: local-ai [model]
 
 models:
-  qwen3.8   Qwen3.8-27B dense, 500K context
-  qwen4     Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
-  qwen3.5   Qwen3.5-9B dense, 500K context, embedded MTP
+  qwen4      Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
   ornith-1.5 Ornith-1.5 (9B, or 35B-A3B on citadel), embedded MTP
 
-no model: runs the host default
-  citadel, normandy  qwen4 once llama.cpp >= 1.1.1, else ornith-1.5
-  prothean           qwen3.5
+no model: qwen4
 EOF
-}
-
-llama_version() {
-  llama-server --version 2>&1 | sed -n 's/^version: \([0-9][0-9.]*\).*/\1/p' | head -1
-}
-
-version_ge() {
-  [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]
 }
 
 host="$(hostname -s)"
@@ -33,27 +21,7 @@ case "${1:-}" in
     ;;
 esac
 
-model="${1:-}"
-if [[ -z "$model" ]]; then
-  case "$host" in
-    prothean) model="qwen3.5" ;;
-    normandy | citadel)
-      # Qwen4 needs the `qwen4` pre-tokenizer from llama.cpp 1.1.1; until the
-      # nixpkgs channel ships it, the 9B/35B Ornith is the host default.
-      ver="$(llama_version)"
-      if [[ -n "$ver" ]] && version_ge "$ver" "1.1.1"; then
-        model="qwen4"
-      else
-        model="ornith-1.5"
-      fi
-      ;;
-    *)
-      echo "local-ai: no default for host '$host'" >&2
-      exit 1
-      ;;
-  esac
-  echo "local-ai: default on $host -> $model" >&2
-fi
+model="${1:-qwen4}"
 
 # Thinking-mode sampling; the per-host cases below only add what differs.
 common=(
@@ -68,33 +36,7 @@ common=(
 kv=(--cache-type-k q8_0 --cache-type-v q8_0)
 
 case "$model" in
-  qwen3.8|qwen38|qwen3-8)
-    repo="unsloth/Qwen3.8-27B-GGUF"
-    case "$host" in
-      citadel)
-        quant="UD-Q4_K_XL"; ctx=500000
-        effort="medium"; budget=3072
-        extra=(--min-p 0.0)
-        ;;
-      normandy)
-        quant="UD-Q3_K_XL"; ctx=500000
-        effort="medium"; budget=2048
-        extra=(--min-p 0.0)
-        ;;
-      prothean)
-        # 6 GB VRAM + 8.7 GB free RAM: let --fit decide how much lands on the GPU;
-        # 512 MB of headroom is what --fit-target leaves for the driver.
-        quant="UD-Q2_K_XL"; ctx=500000
-        effort="low"; budget=512
-        extra=(--min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512)
-        ;;
-      *)
-        echo "local-ai: no tuning for host '$host' (qwen3.8)" >&2
-        exit 1
-        ;;
-    esac
-    ;;
-  qwen4|qwen-4)
+  qwen4)
     repo="unsloth/Qwen4-35B-A3B-GGUF"
     # Qwen4's template only knows xhigh/high/low/off, and it raises when
     # enable_thinking=false is paired with a non-off effort. Any server-side
@@ -143,42 +85,7 @@ case "$model" in
         ;;
     esac
     ;;
-  qwen3.5|qwen35|qwen3-5)
-    # File names here don't follow the `<repo>:<quant>` convention `-hf`
-    # resolves, so the exact file is named via --hf-file.
-    repo="DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF"
-    stem="Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP"
-    case "$host" in
-      citadel)
-        quant="Q5_K_M"; ctx=500000
-        effort="medium"; budget=3072
-        extra=(--min-p 0.0)
-        ;;
-      normandy)
-        quant="IQ4_XS"; ctx=500000
-        effort="medium"; budget=2048
-        extra=(--min-p 0.0)
-        ;;
-      prothean)
-        # IQ2_M is corrupt upstream (zeros at the start of the blob on HF), so
-        # IQ3_M weights (~5.7 GB) plus a 500k KV do not fit a 6 GB card;
-        # --fit parks the overflow layers on the CPU.
-        quant="IQ3_M"; ctx=500000
-        effort="low"; budget=512
-        extra=(
-          --min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj
-        )
-        ;;
-      *)
-        echo "local-ai: no tuning for host '$host' (qwen3.5)" >&2
-        exit 1
-        ;;
-    esac
-    extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
-    alias="$repo:MTP-$quant"
-    hf_file="$stem-$quant.gguf"
-    ;;
-  ornith-1.5|ornith15|ornith)
+  ornith-1.5|ornith)
     # Ornith-1.5 publishes Q4 and up only, so "best model fully in VRAM" is
     # the 9B everywhere but citadel, where the 35B MoE is the best fit.
     case "$host" in
@@ -237,20 +144,11 @@ case "$model" in
     ;;
 esac
 
-alias="${alias:-$repo:$quant}"
+alias="$repo:$quant"
 # `--hf repo:quant` only resolves files named after the repo; these are not.
 hf=(-hf "$alias")
 if [[ -n "${hf_file:-}" ]]; then
   hf=(--hf-repo "$repo" --hf-file "$hf_file")
-fi
-
-# Qwen4 needs the `qwen4` pre-tokenizer, added in llama.cpp 1.1.1.
-if [[ "$model" == qwen4* ]]; then
-  ver="$(llama_version)"
-  if [[ -n "$ver" ]] && ! version_ge "$ver" "1.1.1"; then
-    echo "local-ai: llama.cpp $ver cannot load Qwen4 (unknown pre-tokenizer 'qwen4'); need >= 1.1.1" >&2
-    exit 1
-  fi
 fi
 
 # A stale server would keep the port and serve the old model.

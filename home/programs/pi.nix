@@ -1,6 +1,10 @@
 # Managed via pi.nix's Home Manager module. settings.json and mcp.json are
 # merged into the agent dir at launch (jq), not symlinked, so pi can still write
 # auth.json, sessions/ and its own keys in those files.
+#
+# models.json is symlinked by hand instead of via the module's `models` option:
+# that option only installs a copy when the file is missing (and removes a
+# symlink first), so edits to the repo never reach ~/.pi/agent/models.json.
 { inputs, ... }:
 {
   imports = [ inputs.pi.homeModules.default ];
@@ -8,7 +12,6 @@
   programs.pi.coding-agent = {
     enable = true;
 
-    models = ./pi/models.json;
     rules = ../ai/AGENTS.md;
 
     settings = {
@@ -28,5 +31,12 @@
     };
 
     environment.OPENROUTER_API_KEY.file = "/run/agenix/openrouter-token";
+  };
+
+  # pi never writes models.json, so a store symlink keeps it in sync on every
+  # rebuild. The module's `models` option would only seed a copy once.
+  home.file.".pi/agent/models.json" = {
+    source = ./pi/models.json;
+    force = true;
   };
 }

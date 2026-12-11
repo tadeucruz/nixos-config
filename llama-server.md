@@ -1,6 +1,6 @@
 # llama-server
 
-`llama-server` comes from `home/programs/llama-cpp.nix`. `LLAMA_ARG_HOST=0.0.0.0`
+`llama-server` comes from `home/programs/llama-cpp/default.nix`. `LLAMA_ARG_HOST=0.0.0.0`
 and `LLAMA_ARG_PORT=9931` are set there, so the port is implicit and peers reach
 the server over the tailnet. Always pass `--jinja` for tool calling and
 `--alias` so clients (pi/opencode) resolve the model id.
@@ -9,25 +9,26 @@ Weights land in `~/.cache/llama.cpp` (`-hf` downloads on first run).
 
 ## local-ai
 
-`local-ai <model>` (from `home/programs/llama-cpp.nix`) picks the quant, context
+`local-ai <model>` (from `home/programs/llama-cpp/default.nix`) picks the quant, context
 and flags for the current hostname, kills a stale `llama-server`, and runs in the
 foreground. Single-user, so it always uses `-np 1` and `-c` is the full
 per-request context.
 
-| Host | `qwen3.8` | `qwen4` | `qwen3.5` | effort / think budget |
-| --- | --- | --- | --- | --- |
-| citadel | `UD-Q4_K_XL`, 500k | `UD-IQ2_XXS`, 500k | `MTP-Q5_K_M`, 500k | `medium` / 3072 (`qwen4`: template default, 3072) |
-| normandy | `UD-Q3_K_XL`, 500k | `UD-IQ2_XS`, 500k | `MTP-IQ4_XS`, 500k | `medium` / 2048 (`qwen4`: template default, 2048) |
-| prothean | `UD-Q2_K_XL`, 500k | `UD-IQ1_S`, 500k | `MTP-IQ2_M`, 500k | `low` / 512 |
+| Host | `qwen4` | `ornith-1.5` | effort / think budget |
+| --- | --- | --- | --- |
+| citadel | `UD-IQ2_XXS`, 500k | `Q4_K_M`, 500k | `medium` / 3072 (`qwen4`: template default, 3072) |
+| normandy | `UD-IQ2_XS`, 500k | `Q8_0`, 500k | `medium` / 2048 (`qwen4`: template default, 2048) |
+| prothean | `UD-IQ1_S`, 500k | `Q4_K_M`, 500k | `low` / 512 |
 
-`qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
+No model argument runs `qwen4`. `qwen4` needs llama.cpp >= 1.1.1 (the `qwen4`
+pre-tokenizer); every host here runs 1.1.1 or newer.
 
 ### Reasoning effort
 
 The template defaults to `reasoning_effort='xhigh'` when nothing sets it, and
 xhigh injects "think carefully… consider plausible alternatives" into the system
-prompt. On a dense 27B at ~13 tok/s (normandy) that is minutes of CoT before the
-first token of the answer, and in agent loops it never converges. `local-ai`
+prompt. That is minutes of CoT before the first token of the answer on a slow
+host, and in agent loops it never converges. `local-ai`
 therefore passes `--reasoning-effort medium` (medium injects no instruction at
 all), `--reasoning-budget <tokens>` as a hard ceiling on the think trace, and
 `--no-reasoning-preserve` so the previous turns' CoT is not replayed.
@@ -150,105 +151,6 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
 - `local-ai` também passa `--reasoning-effort medium --reasoning-budget <n>
   --no-reasoning-preserve` (ver [Reasoning effort](#reasoning-effort)); os
   comandos crus acima os omitem por brevidade.
-
-## Qwen3.8-27B
-
-Dense 27B, 256K de contexto (1M via YaRN), com visão. Roda no llama.cpp 1.1.0
-(arquitetura `qwen35`), então não depende do 1.1.1 que o Qwen4 exige.
-
-Requisitos (RAM+VRAM): 1-bit 7-8 GB, 2-bit 9-11, 3-bit 12-14, 4-bit 16-19,
-6-bit 23-26, 8-bit 31 GB.
-
-### citadel (RX 7900 XT, 20 GB) — medido
-
-`UD-Q4_K_XL`, `-c 500000`, **~17 tok/s** de decode (medido em 64k; o KV de
-500k é maior, então espere menos folga de VRAM). Sem espaço pra MTP.
-
-```bash
-llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
-  -np 1 \
-  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q4_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --reasoning-effort medium --reasoning-budget 3072 --no-reasoning-preserve
-```
-
-### prothean (RTX 3060, 6 GB + 14 GB RAM) — medido
-
-`UD-Q2_K_XL`, **~4.2 tok/s** (medido em 16k; a 500k o `--fit` manda mais
-camadas pra RAM). Serve pra teste, não pra trabalho — o Qwen4 no mesmo host é
-mais rápido (3B ativos).
-
-O `--fit-target 512` reserva só 512 MB pro driver, então o `--fit` empurra o
-máximo de camadas pra VRAM e o resto fica na RAM. Effort
-`low`/budget 512 porque a 4 tok/s cada mil tokens de CoT custa 4 minutos.
-
-```bash
-llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
-  -np 1 \
-  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 500000 --fit-target 512 \
-  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q2_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve
-```
-
-### normandy (M4 Pro, 24 GB unified) — não testado
-
-Metal enxerga 17.8 GB e o 4-bit (16-19 GB) fica no limite, então comece pelo
-3-bit (12-14 GB).
-
-```bash
-llama-server -hf unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
-  -np 1 \
-  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --alias unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --reasoning-effort medium --reasoning-budget 2048 --no-reasoning-preserve
-```
-
-### Qwen3.8 notes
-
-- **`-np 1` importa**: o default é 4 slots e o llama.cpp divide o `-c` entre
-  eles — sem isso `-c 500000` entrega 16k por requisição.
-- MTP (`--spec-type draft-mtp --spec-draft-n-max 2`) dá ~1.3x decode mas pede
-  1-2 GB de folga; no citadel só com o contexto reduzido.
-- Sampling: thinking `temp=1.0 top_p=0.95 top_k=20 min_p=0`; non-thinking
-  `temp=0.7 top_p=0.80 presence_penalty=1.5`.
-- Reasoning effort via `--reasoning-effort` (`xhigh` default, `medium`, `low`);
-  ver [Reasoning effort](#reasoning-effort).
-- Qwen4 é melhor em coding agentic (DeepSWE 61.8 vs 42.2) e mais rápido; Qwen3.8
-  ganha em contexto e visão, e roda em qualquer host.
-
-## Qwen3.5-9B (Defiant Fable, DavidAU)
-
-`DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF`.
-Dense 9B, 256K de contexto, arch `qwen35` com `nextn_predict_layers = 1` (MTP
-embutido) — roda no llama.cpp 1.1.0, sem bump de versão.
-
-Os nomes dos arquivos não seguem o padrão `<repo>:<quant>` que `-hf` resolve, então
-o `local-ai` passa `--hf-repo` + `--hf-file`, e o `--alias` (que tem que casar com
-os clientes) vira `<repo>:MTP-<quant>`.
-
-- KV cache: 4 kv-heads × 256 dim × 33 camadas em q8_0 ≈ 72 KB/token, ou seja
-  ~0,59 GB em 8k de contexto.
-- `--spec-type draft-mtp --spec-draft-n-max 2`: ganho real só se a aceitação
-  passar de 50%, e degrada com temp > 1 (o autor recomenda temp ≤ 1).
-- Prothean: `MTP-IQ2_M` (4,94 GB) + KV de 8k cabe inteiro na 3060 com
-  `--fit-target 512` e `--no-mmproj` (o mmproj de 0,92 GB gastaria VRAM à toa).
-
-### prothean (RTX 3060, 6 GB)
-
-```bash
-llama-server --hf-repo DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF \
-  --hf-file Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-IQ2_M.gguf \
-  -np 1 -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj \
-  --spec-type draft-mtp --spec-draft-n-max 2 \
-  --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0 \
-  --reasoning-effort low --reasoning-budget 512 --no-reasoning-preserve \
-  --alias DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF:MTP-IQ2_M
-```
 
 ## Ornith-1.5-35B-A3B (citadel)
 

@@ -8,4 +8,5 @@
   **20 GB VRAM** (21,458,059,264 B), PCIe 16 GT/s. ROCm.
 - Disks: 3x 1.8T NVMe (Samsung 990 PRO 2TB, Kingston SFYRD2000G,
   Samsung 990 PRO 2TB).
-- llama.cpp: 1.1.0 (build 12774, commit 1715275), ROCm backend.
+- llama.cpp: 1.1.1 (nixpkgs-unstable), ROCm backend.
+- `local-ai`: `qwen4` (UD-IQ2_XXS) por padrão; `ornith-1.5` = Ornith-1.5-35B-A3B Q4_K_M.

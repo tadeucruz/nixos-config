@@ -5,4 +5,5 @@
 - RAM: 24 GB unified. Metal reporta 18,186 MiB utilizável;
   `iogpu.wired_limit_mb=0` (default ~75%).
 - Disk: 926 GB, 637 GB livres.
-- llama.cpp: 1.1.0 (build 12774, commit 1715275), Metal backend.
+- llama.cpp: 1.1.1 (nixpkgs-unstable), Metal backend.
+- `local-ai`: `qwen4` (UD-IQ2_XS) por padrão; `ornith-1.5` = Ornith-1.5-9B Q8_0.
