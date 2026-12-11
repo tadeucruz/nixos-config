@@ -5,10 +5,9 @@
 # reach it; the firewall already trusts tailscale0 (modules/services/tailscale.nix),
 # so LAN/external stay blocked.
 #
-# `local-ai <model>` (bash in ./local-ai.sh: plain nix string escaping made the
-# inline version unreadable) picks the quant and flags for the current hostname,
-# so the same command works on every machine. Single-user, so it always runs one
-# slot (`-np 1`) and `-c` is the full per-request context.
+# `local-ai` (bash in ./local-ai.sh: plain nix string escaping made the inline
+# version unreadable) runs the citadel qwen4 profile; every other host exits
+# with an error until it gets a profile back.
 {
   config,
   lib,

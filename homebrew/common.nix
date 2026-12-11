@@ -16,11 +16,8 @@
       # an app installed by hand (or tapped) is gone on the next rebuild.
       cleanup = "zap";
 
-      # Upgrades belong to the user session, not to activation: the `rebuild`
-      # alias (home/programs/zsh.nix) runs `brew upgrade` + `mas upgrade` before
-      # `nh darwin switch`. Keeps activation fast and idempotent, and avoids brew
-      # prompting for sudo/Gatekeeper mid-switch.
-      upgrade = false;
+      # Upgrades belong to the user session
+      upgrade = true;
     };
   };
 }

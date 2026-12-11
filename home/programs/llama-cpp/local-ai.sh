@@ -5,8 +5,7 @@ usage() {
 usage: local-ai [model]
 
 models:
-  qwen4      Qwen4-35B-A3B MoE (needs llama.cpp >= 1.1.1)
-  ornith-1.5 Ornith-1.5 (9B, or 35B-A3B on citadel), embedded MTP
+  qwen4      Qwen4-35B-A3B MoE (citadel only, needs llama.cpp >= 1.1.1)
 
 no model: qwen4
 EOF
@@ -23,140 +22,18 @@ esac
 
 model="${1:-qwen4}"
 
-# Thinking-mode sampling; the per-host cases below only add what differs.
-common=(
-  -np 1 --jinja -fa on
-  --temp 1.0 --top-p 0.95 --top-k 20
-  # Replaying the previous turns' CoT makes the model re-plan what it already
-  # decided, one spiral per tool call.
-  --no-reasoning-preserve
-  --reasoning-budget-message "Stop analyzing; answer with what you have."
-)
-# q8_0 by default; hosts that need VRAM for experts override it.
-kv=(--cache-type-k q8_0 --cache-type-v q8_0)
-
 case "$model" in
   qwen4)
-    repo="unsloth/Qwen4-35B-A3B-GGUF"
-    # Qwen4's template only knows xhigh/high/low/off, and it raises when
-    # enable_thinking=false is paired with a non-off effort. Any server-side
-    # default would break thinking-off sessions, so send no flag at all and
-    # let the template fall back to its own 'high'.
-    case "$host" in
-      citadel)
-        # The only quant that fits all 256 experts plus a 500k KV in 20 GB:
-        # 9.8 GB experts + 1.3 GB rest + 2.7 GB KV (q4_0) + ~2 GB buffers.
-        # IQ2_XS/IQ2_M overflow experts to the CPU and drop decode to ~10-60 t/s.
-        quant="UD-IQ2_XXS"; ctx=500000
-        effort=""; budget=3072
-        # q4_0 KV is what buys the room for the experts (~2x decode vs q8_0).
-        kv=(--cache-type-k q4_0 --cache-type-v q4_0)
-        extra=(
-          --load-mode mmap --lazy-mode on
-          --spec-type draft-mtp --spec-draft-n-max 2
-          --fit on --fit-ctx 500000
-          --min-p 0.0
-        )
-        ;;
-      normandy)
-        # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
-        # macOS caps GPU wired memory (~17.8 GB), so `-ngl 99` dies with
-        # kIOGPUCommandBufferCallbackErrorOutOfMemory. 20 of 41 layers on the
-        # GPU is the measured sweet spot (14.8 t/s vs 13.2 CPU-only); 25+
-        # degrades and 40+ OOMs. MTP hurts here: draft acceptance drops to
-        # 17% and decode falls to 3.6 t/s.
-        quant="UD-IQ2_XS"; ctx=500000
-        effort=""; budget=2048
-        extra=(
-          --load-mode mmap --lazy-mode on --n-gpu-layers 20 --no-mmproj
-          --min-p 0.0
-        )
-        no_mtp=1
-        ;;
-      prothean)
-        # 1-bit only; small quants loop, hence min-p/presence.
-        # 6 GB VRAM can't hold the model — llama.cpp tries to allocate the
-        # full tensor buffer on GPU even with mmap, so force CPU-only with
-        # --n-gpu-layers 0. MTP fails on ctx init too. Decode ~8.5 t/s.
-        quant="UD-IQ1_S"; ctx=500000
-        effort="low"; budget=512
-        extra=(
-          --load-mode mmap --lazy-mode on --n-gpu-layers 0 --no-mmproj
-          --min-p 0.01 --presence-penalty 1.5
-        )
-        no_mtp=1
-        ;;
-      *)
-        echo "local-ai: no tuning for host '$host' (qwen4)" >&2
-        exit 1
-        ;;
-    esac
-    ;;
-  ornith-1.5|ornith)
-    # Ornith-1.5 publishes Q4 and up only, so "best model fully in VRAM" is
-    # the 9B everywhere but citadel, where the 35B MoE is the best fit.
-    case "$host" in
-      citadel)
-        repo="ornith-ai/Ornith-1.5-35B-A3B-GGUF"
-        stem="Ornith-1.5-35B"
-        # 500k needs YaRN scale 4 on the 256k native window; llama.cpp applies
-        # it statically to every request (the 35B only validates factor 4, so
-        # 1M would double the window past the validated ceiling). KV stays
-        # affordable because only 10 of 41 layers are full attention.
-        quant="Q4_K_M"; ctx=500000
-        effort="medium"; budget=3072
-        # Every expert layer goes to RAM (~490 MB each) and only attention +
-        # KV stay on the 20 GB card: ~1.95 GB weights + ~5.7 GB of KV
-        # + ~1 GB of buffers.
-        # --no-mmproj frees the 0.9 GB vision encoder this text model never uses.
-        extra=(
-          --min-p 0.0 --cpu-moe --no-mmproj
-          --load-mode mmap --lazy-mode on
-          --rope-scaling yarn --rope-scale 4 --yarn-orig-ctx 262144
-        )
-        no_mtp=1
-        ;;
-      normandy)
-        # 9.8 GB of weights + 2.4 GB of KV, leaving room for macOS.
-        repo="ornith-ai/Ornith-1.5-9B-GGUF"
-        stem="Ornith-1.5-9B"
-        quant="Q8_0"; ctx=500000
-        effort="medium"; budget=2048
-        extra=(--min-p 0.0)
-        ;;
-      prothean)
-        # 5.8 GB of weights + 0.3 GB of KV at 4k: the only Ornith that fits.
-        repo="ornith-ai/Ornith-1.5-9B-GGUF"
-        stem="Ornith-1.5-9B"
-        quant="Q4_K_M"; ctx=500000
-        effort="low"; budget=512
-        extra=(
-          --min-p 0.0 --fit on --fit-ctx 500000 --fit-target 512 --no-mmproj
-        )
-        ;;
-      *)
-        echo "local-ai: no tuning for host '$host' (ornith-1.5)" >&2
-        exit 1
-        ;;
-    esac
-    # The draft would need a second 1M KV cache, so citadel skips MTP.
-    if [[ -z "${no_mtp:-}" ]]; then
-      extra+=(--spec-type draft-mtp --spec-draft-n-max 2)
+    if [[ "$host" != citadel ]]; then
+      echo "local-ai: qwen4 is only tuned for citadel (this host: '$host')" >&2
+      exit 1
     fi
-    hf_file="$stem-$quant.gguf"
     ;;
   *)
     usage >&2
     exit 1
     ;;
 esac
-
-alias="$repo:$quant"
-# `--hf repo:quant` only resolves files named after the repo; these are not.
-hf=(-hf "$alias")
-if [[ -n "${hf_file:-}" ]]; then
-  hf=(--hf-repo "$repo" --hf-file "$hf_file")
-fi
 
 # A stale server would keep the port and serve the old model.
 if pkill -x llama-server 2>/dev/null; then
@@ -166,7 +43,22 @@ if pkill -x llama-server 2>/dev/null; then
   done
 fi
 
-echo "local-ai: $host -> $alias (ctx $ctx${effort:+, effort $effort}${budget:+, think budget $budget})" >&2
-exec llama-server "${hf[@]}" -c "$ctx" "${common[@]}" "${kv[@]}" "${extra[@]}" \
-  ${effort:+--reasoning-effort "$effort"} ${budget:+--reasoning-budget "$budget"} \
-  --alias "$alias"
+# No -np 1 here on purpose: the flags below are the command measured on the
+# 7900 XT, and llama.cpp's default 4 slots split -c across them.
+exec llama-server \
+  -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS \
+  --n-gpu-layers 99 \
+  --ctx-size 163840 \
+  --flash-attn on \
+  --cache-type-k q8_0 \
+  --cache-type-v q4_0 \
+  --n-cpu-moe 4 \
+  --threads 8 \
+  --ubatch-size 1024 \
+  --load-mode mmap+mlock \
+  --spec-type draft-mtp \
+  --spec-draft-type-k q8_0 \
+  --spec-draft-type-v q4_0 \
+  --alias qwen4 \
+  --jinja \
+  --sleep-idle-seconds 120

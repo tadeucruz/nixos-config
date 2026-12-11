@@ -19,16 +19,6 @@
       defaultModel = "openrouter/auto";
       defaultThinkingLevel = "medium";
 
-      # Sent to llama.cpp as `thinking_budget_tokens`, which overrides the
-      # server's `--reasoning-budget`. Caps CoT per level so the thinking
-      # level picked in pi actually changes how long the model reasons.
-      thinkingBudgets = {
-        minimal = 512;
-        low = 1024;
-        medium = 2048;
-        high = 4096;
-      };
-
       # Pinned for reproducibility; bump like flake inputs.
       packages = [
         "npm:@bacnh85/pi-ponytail@0.1.18"
