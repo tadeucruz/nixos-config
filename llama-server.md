@@ -16,9 +16,9 @@ per-request context.
 
 | Host | `qwen3.8` | `qwen4` | `qwen3.5` | effort / think budget |
 | --- | --- | --- | --- | --- |
-| citadel | `UD-Q4_K_XL`, 64k | `UD-IQ3_XXS`, 32k | `MTP-Q5_K_M`, 32k | `medium` / 3072 (`qwen4`: template default, 3072) |
-| normandy | `UD-Q3_K_XL`, 32k | `UD-IQ2_XS`, 32k | `MTP-IQ4_XS`, 16k | `medium` / 2048 (`qwen4`: template default, 2048) |
-| prothean | `UD-Q2_K_XL`, 8k | `UD-IQ1_S`, 8k | `MTP-IQ2_M`, 8k | `low` / 512 |
+| citadel | `UD-Q4_K_XL`, 500k | `UD-IQ2_XXS`, 500k | `MTP-Q5_K_M`, 500k | `medium` / 3072 (`qwen4`: template default, 3072) |
+| normandy | `UD-Q3_K_XL`, 500k | `UD-IQ2_XS`, 500k | `MTP-IQ4_XS`, 500k | `medium` / 2048 (`qwen4`: template default, 2048) |
+| prothean | `UD-Q2_K_XL`, 500k | `UD-IQ1_S`, 500k | `MTP-IQ2_M`, 500k | `low` / 512 |
 
 `qwen4` refuses to start below llama.cpp 1.1.1 (missing `qwen4` pre-tokenizer).
 
@@ -77,24 +77,31 @@ master do nixpkgs em 2026-12-04; o `nixos-unstable` ainda estava em 1.1.0 em
 sem override de hash no repo.
 
 O engram (20B de n-gram, último shard do GGUF) fica no SSD:
-`--load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU` mantém só os
-pesos ativos na VRAM/RAM. O MTP vem embutido em todos os quants, então
+`--load-mode mmap --lazy-mode on` mantém só os pesos ativos na VRAM/RAM. O MTP
+vem embutido em todos os quants, então
 `--spec-type draft-mtp --spec-draft-n-max 2` (~1.3x decode) não precisa de
 arquivo draft separado.
 
 ### citadel (RX 7900 XT, 20 GB)
 
-`UD-IQ3_XXS`: 17.2 GB de pesos, download 28.7 GB.
+`UD-IQ2_XXS`: 9.8 GB de experts, download 23.4 GB. É o único quant que cabe
+inteiro com 500k de contexto: com KV `q4_0` (2.7 GB) os 256 experts ficam na
+VRAM e o decode fica ~105 t/s; `UD-IQ2_XS` e `UD-IQ2_M` estouram e derramam
+experts pra RAM (10-60 t/s).
 
 ```bash
-llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
-  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
+llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS \
+  --load-mode mmap --lazy-mode on \
   --spec-type draft-mtp --spec-draft-n-max 2 \
-  -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
+  -c 500000 --jinja -fa on --cache-type-k q4_0 --cache-type-v q4_0 \
   --fit on --fit-ctx 500000 \
-  --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+  --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
 ```
+
+Não passe `-ot` junto com `--fit`: o `common_params_fit_impl` aborta com
+`tensor_buft_overrides already set by user` e o `--fit` vira no-op silencioso
+(o `--lazy-mode` já lê o engram sob demanda).
 
 ### normandy (M4 Pro, 24 GB unified)
 

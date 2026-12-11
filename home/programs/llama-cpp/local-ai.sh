@@ -58,13 +58,14 @@ fi
 # Thinking-mode sampling; the per-host cases below only add what differs.
 common=(
   -np 1 --jinja -fa on
-  --cache-type-k q8_0 --cache-type-v q8_0
   --temp 1.0 --top-p 0.95 --top-k 20
   # Replaying the previous turns' CoT makes the model re-plan what it already
   # decided, one spiral per tool call.
   --no-reasoning-preserve
   --reasoning-budget-message "Stop analyzing; answer with what you have."
 )
+# q8_0 by default; hosts that need VRAM for experts override it.
+kv=(--cache-type-k q8_0 --cache-type-v q8_0)
 
 case "$model" in
   qwen3.8|qwen38|qwen3-8)
@@ -101,10 +102,15 @@ case "$model" in
     # let the template fall back to its own 'high'.
     case "$host" in
       citadel)
-        quant="UD-IQ3_XXS"; ctx=500000
+        # The only quant that fits all 256 experts plus a 500k KV in 20 GB:
+        # 9.8 GB experts + 1.3 GB rest + 2.7 GB KV (q4_0) + ~2 GB buffers.
+        # IQ2_XS/IQ2_M overflow experts to the CPU and drop decode to ~10-60 t/s.
+        quant="UD-IQ2_XXS"; ctx=500000
         effort=""; budget=3072
+        # q4_0 KV is what buys the room for the experts (~2x decode vs q8_0).
+        kv=(--cache-type-k q4_0 --cache-type-v q4_0)
         extra=(
-          --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
+          --load-mode mmap --lazy-mode on
           --spec-type draft-mtp --spec-draft-n-max 2
           --fit on --fit-ctx 500000
           --min-p 0.0
@@ -256,6 +262,6 @@ if pkill -x llama-server 2>/dev/null; then
 fi
 
 echo "local-ai: $host -> $alias (ctx $ctx${effort:+, effort $effort}${budget:+, think budget $budget})" >&2
-exec llama-server "${hf[@]}" -c "$ctx" "${common[@]}" "${extra[@]}" \
+exec llama-server "${hf[@]}" -c "$ctx" "${common[@]}" "${kv[@]}" "${extra[@]}" \
   ${effort:+--reasoning-effort "$effort"} ${budget:+--reasoning-budget "$budget"} \
   --alias "$alias"
