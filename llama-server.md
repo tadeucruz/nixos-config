@@ -123,15 +123,16 @@ llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
 
 ### prothean (RTX 3060, 6 GB + 14 GB RAM)
 
-Só `UD-IQ1_S` (9.8 GB) cabe, e sem folga: qualidade cai pra 89.6% contra 95.3%
-do BF16 e quants 1-bit tendem a loopar. Serve pra validar, não como driver.
+Só `UD-IQ1_S` (9.8 GB) cabe, e mesmo assim **só na RAM**: llama.cpp tenta alocar
+o buffer completo de tensores na GPU mesmo com `--load-mode mmap`, e 6 GB não
+bastam. `--n-gpu-layers 0` força CPU-only (decode ~8.5 t/s). `-ot` conflita com
+`--fit` (aborta com `tensor_buft_overrides already set`), e MTP falha no init do
+ctx — sem `--spec-type draft-mtp`. Serve pra validar, não como driver.
 
 ```bash
 llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
-  --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU \
-  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --load-mode mmap --lazy-mode on --n-gpu-layers 0 --no-mmproj \
   -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
-  --fit on --fit-ctx 500000 --fit-target 512 \
   --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ1_S \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.01 --presence-penalty 1.5
 ```

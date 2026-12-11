@@ -70,14 +70,16 @@ case "$model" in
         ;;
       prothean)
         # 1-bit only; small quants loop, hence min-p/presence.
+        # 6 GB VRAM can't hold the model — llama.cpp tries to allocate the
+        # full tensor buffer on GPU even with mmap, so force CPU-only with
+        # --n-gpu-layers 0. MTP fails on ctx init too. Decode ~8.5 t/s.
         quant="UD-IQ1_S"; ctx=500000
         effort="low"; budget=512
         extra=(
-          --load-mode mmap --lazy-mode on -ot per_layer_token_embd=CPU
-          --spec-type draft-mtp --spec-draft-n-max 2
-          --fit on --fit-ctx 500000 --fit-target 512
+          --load-mode mmap --lazy-mode on --n-gpu-layers 0 --no-mmproj
           --min-p 0.01 --presence-penalty 1.5
         )
+        no_mtp=1
         ;;
       *)
         echo "local-ai: no tuning for host '$host' (qwen4)" >&2
