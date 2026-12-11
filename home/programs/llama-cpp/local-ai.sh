@@ -60,13 +60,18 @@ case "$model" in
         ;;
       normandy)
         # Unified memory: `-ot ...=CPU` would not save anything, mmap alone does.
+        # macOS caps GPU wired memory (~17.8 GB), so `-ngl 99` dies with
+        # kIOGPUCommandBufferCallbackErrorOutOfMemory. 20 of 41 layers on the
+        # GPU is the measured sweet spot (14.8 t/s vs 13.2 CPU-only); 25+
+        # degrades and 40+ OOMs. MTP hurts here: draft acceptance drops to
+        # 17% and decode falls to 3.6 t/s.
         quant="UD-IQ2_XS"; ctx=500000
         effort=""; budget=2048
         extra=(
-          --load-mode mmap --lazy-mode on
-          --spec-type draft-mtp --spec-draft-n-max 2
+          --load-mode mmap --lazy-mode on --n-gpu-layers 20 --no-mmproj
           --min-p 0.0
         )
+        no_mtp=1
         ;;
       prothean)
         # 1-bit only; small quants loop, hence min-p/presence.

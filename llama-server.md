@@ -110,10 +110,16 @@ Metal só enxerga 17.8 GB por default, então `UD-IQ4_XS` (20.5 GB) não cabe.
 `UD-IQ2_XS`: 13.0 GB, download 24.5 GB. Sem `-ot ...=CPU` — memória unificada,
 não economiza nada.
 
+**Metal funciona, mas com teto de memória**: o macOS limita a memória GPU
+(~17.8 GB de wired por default), então `-ngl 99` morre com
+`kIOGPUCommandBufferCallbackErrorOutOfMemory` (que aparece como
+`Compute error` ret -3 no decode). O ponto ótimo medido é **`-ngl 20`**
+(decode 14.8 t/s vs 13.2 CPU-only; 25 já decai, 40+ estoura). MTP piora aqui:
+a aceitação do draft cai pra 17% e o decode vai a 3.6 t/s.
+
 ```bash
 llama-server -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
-  --load-mode mmap --lazy-mode on \
-  --spec-type draft-mtp --spec-draft-n-max 2 \
+  --load-mode mmap --lazy-mode on --n-gpu-layers 20 --no-mmproj \
   -c 500000 --jinja -fa on --cache-type-k q8_0 --cache-type-v q8_0 \
   --alias unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
   --temp 1.0 --top-p 0.95 --top-k 20 --min-p 0.0
