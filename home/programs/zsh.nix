@@ -17,6 +17,16 @@
     # add-zsh-hook instead of a bare `precmd()` so starship's hook isn't
     # clobbered.
     initContent = ''
+      # Welcome banner on every interactive shell (ssh login or new terminal).
+      ${pkgs.writeShellScript "swelcome" ''
+        printf '\e[1;36m%s\e[0m — %s\n' "${hostname}" \
+          "$(uptime -p 2>/dev/null || uptime | sed -E 's/^[^ ]+ +//; s/,.*//')"
+        if [ -e /run/booted-system ] &&
+          [ "$(readlink /run/booted-system)" != "$(readlink /run/current-system)" ]; then
+          printf '\e[1;33m⚠ reboot needed: system.autoUpgrade staged a new generation\e[0m\n'
+        fi
+      ''}
+
       autoload -Uz add-zsh-hook
 
       set-dir-title() {
