@@ -9,4 +9,5 @@
 - Disks: 3x 1.8T NVMe (Samsung 990 PRO 2TB, Kingston SFYRD2000G,
   Samsung 990 PRO 2TB).
 - llama.cpp: 1.1.1 (nixpkgs-unstable), ROCm backend.
-- `local-ai`: `qwen4` (UD-IQ2_XXS) por padrão; `ornith-1.5` = Ornith-1.5-35B-A3B Q4_K_M.
+- `local-ai`: `qwen4` = Qwen4-35B-A3B UD-IQ3_XXS, ctx 262144, `--parallel 1`,
+  MTP, `--ubatch-size 512` (medido: ~77 t/s decode, 19,6 GiB de VRAM).
