@@ -15,7 +15,7 @@
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../programs/return-to-steam.nix
-    ../ai.nix
+    ../programs/pi
     ../gaming.nix
   ];
 

@@ -12,7 +12,7 @@
   programs.pi.coding-agent = {
     enable = true;
 
-    rules = ../ai/AGENTS.md;
+    rules = ./AGENTS.md;
 
     settings = {
       defaultProvider = "openrouter";
@@ -37,7 +37,7 @@
   # pi never writes models.json, so a store symlink keeps it in sync on every
   # rebuild. The module's `models` option would only seed a copy once.
   home.file.".pi/agent/models.json" = {
-    source = ./pi/models.json;
+    source = ./models.json;
     force = true;
   };
 }

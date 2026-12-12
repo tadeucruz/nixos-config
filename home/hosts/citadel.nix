@@ -16,7 +16,7 @@
     ../programs/home-manager.nix
     ../programs/llama-cpp
     ../programs/return-to-steam.nix
-    ../ai.nix
+    ../programs/pi
     ../gaming.nix
   ];
 

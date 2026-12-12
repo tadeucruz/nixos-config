@@ -11,7 +11,7 @@
     ../programs/zsh.nix
     ../programs/tmux.nix
     ../programs/home-manager.nix
-    ../ai.nix
+    ../programs/pi
   ];
 
   home.stateVersion = "26.11";

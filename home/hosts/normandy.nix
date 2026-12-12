@@ -17,7 +17,7 @@
     ../programs/llama-cpp
     ../programs/stable-diffusion-cpp.nix
     ../development.nix
-    ../ai.nix
+    ../programs/pi
     ../programs/neovim.nix
   ];
 

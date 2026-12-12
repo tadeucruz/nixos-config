@@ -16,7 +16,7 @@
     ../programs/home-manager.nix
     ../programs/llama-cpp
     ../development.nix
-    ../ai.nix
+    ../programs/pi
     ../programs/neovim.nix
     ../programs/flutter.nix
     ../programs/unsloth-desktop.nix
