@@ -25,6 +25,31 @@
           "maxTokens": 16384
         }
       ]
+    },
+    "Normandy": {
+      "name": "Normandy",
+      "baseUrl": "http://normandy:9931/v1",
+      "api": "openai-completions",
+      "apiKey": "llama-cpp",
+      "models": [
+        {
+          "id": "qwen4",
+          "name": "Qwen4-35B-A3B (normandy, Metal)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "contextWindow": 65536,
+          "maxTokens": 16384
+        }
+      ]
     }
   }
 }
