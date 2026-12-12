@@ -1,8 +1,7 @@
 {
-  # The reboot line is a shell probe: autoUpgrade (operation = "boot") only
-  # takes effect after a reboot, which is pending while the booted and current
-  # system links differ. macOS has no /run/booted-system, so it always shows
-  # "up to date".
+  # The system line is a shell probe: autoUpgrade (operation = "boot") only
+  # stages the newest profile generation, so a reboot is pending while it
+  # differs from the running system.
   programs.fastfetch = {
     enable = true;
     settings = {
@@ -16,9 +15,13 @@
         "uptime"
         {
           type = "command";
-          key = "System";
-          text = ''[ -e /run/booted-system ] && [ "$(readlink /run/booted-system)" != "$(readlink /run/current-system)" ] && echo "reboot pending" || echo "up to date"'';
-          parallel = false;
+          key = "Nix System";
+          text = ''
+            h() { basename "$(readlink -f "$1")" | cut -c1-7; }
+            cur=$(h /run/current-system)
+            next=$(h /nix/var/nix/profiles/system)
+            [ "$cur" = "$next" ] && echo "$cur" || echo "$cur -> $next (reboot to apply)"
+          '';
         }
         "cpu"
         "memory"
