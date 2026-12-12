@@ -6,13 +6,29 @@ requirements across hosts.
 EAC v2 requires 8 cumulative system features. This file tracks which are
 enabled, which are skipped, and why.
 
+> **ℹ️ 2026-12-12 — upstream #549372 landed: all sub-PRs merged.**
+> `autopen` (#545457), `mkSignedPackages` (#549373), the kernel builder
+> cleanups (#571141/#571142), image rebuild from vmlinux (#571170) and — key
+> for #6 — deterministic module signing via `kmodigest` (#571181) are all
+> merged, and the repo's nixpkgs pin already carries them: `MODULE_SIG = yes`,
+> `SECURITY_LOCKDOWN_LSM = yes` (+`_EARLY`), `pkgs/by-name/km/kmodigest`
+> present (verified against pin `a349d4b3`). Still missing: the NixOS module
+> that wires it all together (signed kernel image + lockdown into a bootable
+> config), so #6 remains untested here — the hang cause from the 2026-10-31 /
+> 11-08 attempts is still unknown. Out-of-tree modules must install via the
+> kernel's `modules_install` or they stay unsigned; #578004 (`kernelModuleInstallHook`)
+> is still open. Epic side: unchanged — same 9 trusted CAs, NixOS not on the
+> list; CachyOS ships an EAC-specific kernel but its CA is not on Epic's
+> public list (unverified); a Red Hat CA addition request is pending on the
+> Epic forums.
+>
 > **ℹ️ 2026-12-02 — Fortnite Linux (beta) is live; this fleet is still 4/8.**
 > Epic shipped EAC Linux v2 with Fortnite — Windows build under Proton, from
 > the new Epic Games Launcher. It only launches on boot chains verified by a
 > key on Epic's well-known list (Canonical, Fedora, Universal Blue, Debian,
 > openSUSE, SLES, Rocky, AlmaLinux, Microsoft UEFI CA). NixOS is not on it, so
-> nothing changes for #1/#3/#6. Upstream did not move either: #549372 is still
-> open with the same sub-PRs (last activity 2026-11-07).
+> nothing changes for #1/#3/#6. The tracking issue #549372 remains open (last
+> activity 2026-11-07); its sub-PR status is covered by the 2026-12-12 note.
 >
 > **⚠️ 2026-11-08 — lockdown (#6) retry also failed.**
 > A kernel image rebuilt with the kmodigest certificates embedded
@@ -39,7 +55,7 @@ enabled, which are skipped, and why.
 | 3 | Secure Boot | ❌ Not enabled | Deliberately skipped for now. Would also require a well-known key (same blocker as #1). |
 | 4 | Measured boot | ⚠️ Partial (verified) | Verified 2026-10-17 on all Linux hosts: firmware event log `/sys/kernel/security/tpm0/binary_bios_measurements` exists, and PCRs 0–7 (plus 9/10/12) are populated. `bootctl status` still reports `Secure Boot: disabled`, `Measured UKI: no`, `Measured OS: no`, so it is not counted as a full requirement. |
 | 5 | IOMMU | ✅ Enabled | `iommu=on` via `modules/boot/eac-iommu.nix` (all Linux hosts). The old `amd_iommu=on` was invalid; `iommu=on` is the correct parameter. **citadel/legion:** Jovian's SteamOS cmdline config injected `amd_iommu=off`, which overrides `iommu=on`; `jovian.steamos.useSteamOSConfig` is now `false` in `modules/jovian.nix` (only `earlyoom` is enabled, plus SD automount on legion), so the flag is gone without duplicating Deck-tuned parameters. Validated 2026-10-17 (`/sys/kernel/iommu_groups` non-empty). |
-| 6 | Kernel lockdown integrity | ❌ Not usable out of the box | Two attempts, both hang before journald. **2026-10-31:** `lockdown=integrity` (commit `e08a27e`) on citadel/legion/prothean with the stock image — all modules rejected (kmodigest certs not embedded). **2026-11-08:** on `legion`, image rebuilt with `linuxPackages.rebuildImage` so `scripts/insert-sys-cert` embeds the certs. Verified offline on the built bzImage: `system_extra_cert_used = 1,940,120 B` (≈7,473 certs), `system_certificate_list_size` patched to match, `module_cert_size = 0` — so the certs are present and loaded into `.builtin_trusted_keys`. Still hangs before journald with `lockdown=integrity`. Verbose boot entries (plymouth off, `ignore_loglevel`, `loglevel=7`, `systemd.log_level=debug`) were prepared but the attempt was abandoned as not ready. **Do not retry locally**; wait for the upstream work in [#549372](https://github.com/NixOS/nixpkgs/issues/549372) (autopen + hash-based module integrity). |
+| 6 | Kernel lockdown integrity | ❌ Not usable out of the box | Two attempts, both hang before journald. **2026-10-31:** `lockdown=integrity` (commit `e08a27e`) on citadel/legion/prothean with the stock image — all modules rejected (kmodigest certs not embedded). **2026-11-08:** on `legion`, image rebuilt with `linuxPackages.rebuildImage` so `scripts/insert-sys-cert` embeds the certs. Verified offline on the built bzImage: `system_extra_cert_used = 1,940,120 B` (≈7,473 certs), `system_certificate_list_size` patched to match, `module_cert_size = 0` — so the certs are present and loaded into `.builtin_trusted_keys`. Still hangs before journald with `lockdown=integrity`. Verbose boot entries (plymouth off, `ignore_loglevel`, `loglevel=7`, `systemd.log_level=debug`) were prepared but the attempt was abandoned as not ready. **Do not retry locally**; the hang cause is unexplained. Upstream has since merged the pieces (deterministic `kmodigest` signing, #571181, is in this pin with `MODULE_SIG`/`SECURITY_LOCKDOWN_LSM` = yes), but the NixOS-level integration in [#549372](https://github.com/NixOS/nixpkgs/issues/549372) has not landed — retry once it does. |
 | 7 | Kexec disabled | ✅ Enabled | `boot.kernel.sysctl."kernel.kexec_load_disabled" = 1` in `modules/boot/eac-kexec.nix` (all Linux hosts). Uses the sysctl instead of the `kexec_load_disabled=1` kernel param: applies without reboot and avoids the "unknown parameter" issue. Validated 2026-10-17. |
 | 8 | BPF LSM | ✅ Enabled | nixpkgs (unstable and 26.05) sets `security.lsm = [ "landlock" "yama" "bpf" ]`, emitted as `lsm=landlock,yama,bpf`. No repo change needed (`boot.kernelModules = [ "bpf" ]` is unnecessary — BPF LSM is built-in). Validated 2026-10-17: `/sys/kernel/security/lsm` contains `bpf` on all Linux hosts. |
 
@@ -173,10 +189,12 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
    locally**: even with the kmodigest certificates embedded via
    `linuxPackages.rebuildImage` (verified in the image), booting with
    `lockdown=integrity` still hangs before journald on `legion` (2026-11-08).
-   **Do not retry** until the upstream work lands:
-   [#549372](https://github.com/NixOS/nixpkgs/issues/549372) — autopen wiring
-   plus hash-based module integrity (single Merkle root instead of thousands of
-   per-module certs).
+   **Do not retry** until the NixOS-level integration in
+   [#549372](https://github.com/NixOS/nixpkgs/issues/549372) lands. The
+   underlying pieces merged in the meantime (`kmodigest` deterministic module
+   signing is in the repo pin, `MODULE_SIG`/`SECURITY_LOCKDOWN_LSM` = yes),
+   but the hang cause remains unknown and nothing yet wires autopen + a signed
+   kernel image into a bootable NixOS config.
    - `omega` (nixos-26.05): also blocked by stable's `MODULE_SIG = no` /
      `SECURITY_LOCKDOWN_LSM = no` (until 26.11).
    - `normandy`: N/A (macOS).
@@ -189,6 +207,8 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
   lockdown) that unblocks #1, #3 and #6. Track it instead of watching for a
   key list update; do not contact Epic individually (see the Discourse thread).
   - Discourse: [EAC Linux v2 requirements vs boot security work](https://discourse.nixos.org/t/eac-linux-v2-requirements-vs-boot-security-work-in-549372/80560)
+  - Discourse: [Hanging on boot after update (unstable)](https://discourse.nixos.org/t/hanging-on-boot-after-update-unstable-nixpkgs-last-week/80907) — boot regressions reported around the #571181 signing change; per the maintainers, signing is opt-in, not a default.
+- [CachyOS EAC kernel](https://wiki.cachyos.org/configuration/easy_anti_cheat/) — distro with an EAC-specific signed kernel; its CA is not on Epic's public well-known list, so end-to-end status is unverified.
 - [EAC Linux v2 brings Fortnite to Linux in beta (2026-12-02)](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
 - [Fortnite on Linux — support page / EAC setup steps](https://www.epicgames.com/help/c-34254770/c-33726977/linux-a22610900)
 
