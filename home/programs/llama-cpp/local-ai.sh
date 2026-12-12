@@ -7,6 +7,7 @@ usage: local-ai [model]
 models:
   qwen4       Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
   ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel) / Ornith-1.5-9B (normandy)
+  artemis     gemma-4-E2B-it-Artemis (prothean)
 
 no model: qwen4
 EOF
@@ -23,7 +24,7 @@ esac
 
 model="${1:-qwen4}"
 
-if [[ "$model" != qwen4 && "$model" != ornith-1.5 ]]; then
+if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != artemis ]]; then
   usage >&2
   exit 1
 fi
@@ -124,6 +125,22 @@ case "$host" in
           --sleep-idle-seconds 120
         ;;
     esac
+    ;;
+  prothean)
+    # 6 GB VRAM + ~8.7 GiB free RAM: --cache-ram 0 because the default 8 GiB prompt
+    # cache would swap; --no-mmproj because text-only is enough here.
+    exec llama-server \
+      -hf turintech/gemma-4-E2B-it-Artemis-GGUF:Q3_K_L \
+      --no-mmproj \
+      --n-gpu-layers 99 \
+      --ctx-size 8192 \
+      --parallel 1 \
+      --cache-ram 0 \
+      --load-mode mmap \
+      --spec-type draft-mtp \
+      --alias artemis \
+      --jinja \
+      --sleep-idle-seconds 120
     ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2

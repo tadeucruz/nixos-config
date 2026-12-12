@@ -84,6 +84,31 @@
           "maxTokens": 16384
         }
       ]
+    },
+    "Prothean": {
+      "name": "Prothean",
+      "baseUrl": "http://prothean:9931/v1",
+      "api": "openai-completions",
+      "apiKey": "llama-cpp",
+      "models": [
+        {
+          "id": "artemis",
+          "name": "gemma-4-E2B-it-Artemis Q3_K_L (prothean, CUDA)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": ["text"],
+          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "contextWindow": 8192,
+          "maxTokens": 2048
+        }
+      ]
     }
   }
 }
