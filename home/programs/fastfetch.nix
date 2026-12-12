@@ -20,7 +20,7 @@
             h() { basename "$(readlink -f "$1")" | cut -c1-7; }
             cur=$(h /run/current-system)
             next=$(h /nix/var/nix/profiles/system)
-            [ "$cur" = "$next" ] && echo "$cur" || echo "$cur -> $next (reboot to apply)"
+            [ "$cur" = "$next" ] && echo "$cur" || printf '\033[31m%s -> %s (reboot to apply)\033[0m\n' "$cur" "$next"
           '';
         }
         "cpu"
