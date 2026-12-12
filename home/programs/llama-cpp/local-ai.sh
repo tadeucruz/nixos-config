@@ -5,7 +5,8 @@ usage() {
 usage: local-ai [model]
 
 models:
-  qwen4      Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
+  qwen4       Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
+  ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel, needs llama.cpp >= 1.1.1)
 
 no model: qwen4
 EOF
@@ -22,7 +23,7 @@ esac
 
 model="${1:-qwen4}"
 
-if [[ "$model" != qwen4 ]]; then
+if [[ "$model" != qwen4 && "$model" != ornith-1.5 ]]; then
   usage >&2
   exit 1
 fi
@@ -37,28 +38,51 @@ fi
 
 case "$host" in
   citadel)
-    # Measured on the 7900 XT with IQ3_XXS: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
-    # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
-    exec llama-server \
-      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
-      --n-gpu-layers 99 \
-      --ctx-size 262144 \
-      --parallel 1 \
-      --flash-attn on \
-      --cache-type-k q8_0 \
-      --cache-type-v q4_0 \
-      --n-cpu-moe 10 \
-      --threads 8 \
-      --ubatch-size 512 \
-      --load-mode mmap \
-      --lazy-mode on \
-      -ot per_layer_token_embd=CPU \
-      --spec-type draft-mtp \
-      --spec-draft-type-k q8_0 \
-      --spec-draft-type-v q4_0 \
-      --alias qwen4 \
-      --jinja \
-      --sleep-idle-seconds 120
+    case "$model" in
+      qwen4)
+        # Measured on the 7900 XT with IQ3_XXS: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
+        # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
+        exec llama-server \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --n-cpu-moe 10 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --lazy-mode on \
+          -ot per_layer_token_embd=CPU \
+          --spec-type draft-mtp \
+          --spec-draft-type-k q8_0 \
+          --spec-draft-type-v q4_0 \
+          --alias qwen4 \
+          --jinja \
+          --sleep-idle-seconds 120
+        ;;
+      ornith-1.5)
+        # ponytail: --n-cpu-moe 10 / --ubatch-size 512 are the qwen4 values, not
+        # measured for ornith; Q4_K_M is 21.7 GB so part of the MoE must stay in RAM.
+        exec llama-server \
+          -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --n-cpu-moe 10 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --alias ornith-1.5 \
+          --jinja \
+          --sleep-idle-seconds 120
+        ;;
+    esac
     ;;
   normandy)
     # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
@@ -84,7 +108,7 @@ case "$host" in
       --sleep-idle-seconds 120
     ;;
   *)
-    echo "local-ai: qwen4 is only tuned for citadel and normandy (this host: '$host')" >&2
+    echo "local-ai: unsupported host '$host'" >&2
     exit 1
     ;;
 esac
