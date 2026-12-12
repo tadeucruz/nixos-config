@@ -43,18 +43,19 @@ if pkill -x llama-server 2>/dev/null; then
   done
 fi
 
-# No -np 1 here on purpose: the flags below are the command measured on the
-# 7900 XT, and llama.cpp's default 4 slots split -c across them.
+# Measured on the 7900 XT: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
+# it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
 exec llama-server \
-  -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ4_XS \
+  -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
   --n-gpu-layers 99 \
-  --ctx-size 163840 \
+  --ctx-size 262144 \
+  --parallel 1 \
   --flash-attn on \
   --cache-type-k q8_0 \
   --cache-type-v q4_0 \
-  --n-cpu-moe 4 \
+  --n-cpu-moe 10 \
   --threads 8 \
-  --ubatch-size 1024 \
+  --ubatch-size 512 \
   --load-mode mmap+mlock \
   --spec-type draft-mtp \
   --spec-draft-type-k q8_0 \
