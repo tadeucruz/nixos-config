@@ -1,5 +1,6 @@
 {
   hostname,
+  pkgs,
   ...
 }:
 {
@@ -46,9 +47,12 @@
     ../../modules/services/agenix.nix
   ];
 
-  boot.loader = {
-    efi.canTouchEfiVariables = true;
-    systemd-boot.enable = true;
+  boot = {
+    kernelPackages = pkgs.linuxPackages_latest;
+    loader = {
+      efi.canTouchEfiVariables = true;
+      systemd-boot.enable = true;
+    };
   };
 
   networking = {
