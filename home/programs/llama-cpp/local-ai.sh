@@ -6,7 +6,7 @@ usage: local-ai [model]
 
 models:
   qwen4       Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
-  ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel, needs llama.cpp >= 1.1.1)
+  ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel) / Ornith-1.5-9B (normandy)
 
 no model: qwen4
 EOF
@@ -85,27 +85,45 @@ case "$host" in
     esac
     ;;
   normandy)
-    # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
-    # there is no mlock — pinning the model would swap-kill with the browser
-    # open.
-    exec llama-server \
-      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
-      --n-gpu-layers 99 \
-      --ctx-size 65536 \
-      --parallel 1 \
-      --flash-attn on \
-      --cache-type-k q8_0 \
-      --cache-type-v q4_0 \
-      --load-mode mmap \
-      --lazy-mode on \
-      -ot per_layer_token_embd=CPU \
-      --spec-type draft-mtp \
-      --spec-draft-n-max 2 \
-      --spec-draft-type-k q8_0 \
-      --spec-draft-type-v q4_0 \
-      --alias qwen4 \
-      --jinja \
-      --sleep-idle-seconds 120
+    case "$model" in
+      qwen4)
+        # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
+        # there is no mlock — pinning the model would swap-kill with the browser
+        # open.
+        exec llama-server \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          --n-gpu-layers 99 \
+          --ctx-size 65536 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --load-mode mmap \
+          --lazy-mode on \
+          -ot per_layer_token_embd=CPU \
+          --spec-type draft-mtp \
+          --spec-draft-n-max 2 \
+          --spec-draft-type-k q8_0 \
+          --spec-draft-type-v q4_0 \
+          --alias qwen4 \
+          --jinja \
+          --sleep-idle-seconds 120
+        ;;
+      ornith-1.5)
+        exec llama-server \
+          -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
+          --n-gpu-layers 99 \
+          --ctx-size 65536 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --load-mode mmap \
+          --alias ornith-1.5 \
+          --jinja \
+          --sleep-idle-seconds 120
+        ;;
+    esac
     ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2
