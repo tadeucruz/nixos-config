@@ -61,8 +61,7 @@ case "$host" in
           --spec-draft-type-k q8_0 \
           --spec-draft-type-v q4_0 \
           --alias qwen4 \
-          --jinja \
-          --sleep-idle-seconds 120
+          --jinja
         ;;
       ornith-1.5)
         # ponytail: --n-cpu-moe 10 / --ubatch-size 512 are the qwen4 values, not
@@ -80,8 +79,7 @@ case "$host" in
           --ubatch-size 512 \
           --load-mode mmap \
           --alias ornith-1.5 \
-          --jinja \
-          --sleep-idle-seconds 120
+          --jinja
         ;;
     esac
     ;;
@@ -107,8 +105,7 @@ case "$host" in
           --spec-draft-type-k q8_0 \
           --spec-draft-type-v q4_0 \
           --alias qwen4 \
-          --jinja \
-          --sleep-idle-seconds 120
+          --jinja
         ;;
       ornith-1.5)
         exec llama-server \
@@ -121,8 +118,7 @@ case "$host" in
           --cache-type-v q4_0 \
           --load-mode mmap \
           --alias ornith-1.5 \
-          --jinja \
-          --sleep-idle-seconds 120
+          --jinja
         ;;
     esac
     ;;
@@ -139,8 +135,7 @@ case "$host" in
       --load-mode mmap \
       --spec-type draft-mtp \
       --alias artemis \
-      --jinja \
-      --sleep-idle-seconds 120
+      --jinja
     ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2
