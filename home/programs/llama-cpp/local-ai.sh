@@ -37,13 +37,21 @@ if pkill -x llama-server 2>/dev/null; then
   done
 fi
 
+# systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.
+server() {
+  if command -v systemd-inhibit >/dev/null; then
+    exec systemd-inhibit --what=sleep --why='llama-server running' llama-server "$@"
+  fi
+  exec llama-server "$@"
+}
+
 case "$host" in
   citadel)
     case "$model" in
       qwen4)
         # Measured on the 7900 XT with IQ3_XXS: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
         # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
-        exec llama-server \
+        server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
@@ -66,7 +74,7 @@ case "$host" in
       ornith-1.5)
         # ponytail: --n-cpu-moe 10 / --ubatch-size 512 are the qwen4 values, not
         # measured for ornith; Q4_K_M is 21.7 GB so part of the MoE must stay in RAM.
-        exec llama-server \
+        server \
           -hf ornith-ai/Ornith-1.5-35B-A3B-GGUF:Q4_K_M \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
@@ -90,7 +98,7 @@ case "$host" in
         # there is no mlock — pinning the model would swap-kill with the browser
         # open. 128K ctx: KV cache doubles to ~4 GB; watch swap pressure with
         # browser open.
-        exec llama-server \
+        server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
           --n-gpu-layers 99 \
           --ctx-size 131072 \
@@ -111,7 +119,7 @@ case "$host" in
       ornith-1.5)
         # 9B Q8_0 ~9 GB model; KV cache scales with ctx. 24 GB total:
         # 9 GB model + 5 GB KV cache @ 256K ctx + 4 GB headroom for macOS/apps.
-        exec llama-server \
+        server \
           -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
@@ -128,7 +136,7 @@ case "$host" in
   prothean)
     # 6 GB VRAM + ~8.7 GiB free RAM: --cache-ram 0 because the default 8 GiB prompt
     # cache would swap; --no-mmproj because text-only is enough here.
-    exec llama-server \
+    server \
       -hf turintech/gemma-4-E2B-it-Artemis-GGUF:Q3_K_L \
       --no-mmproj \
       --n-gpu-layers 99 \
