@@ -6,8 +6,8 @@
 # so LAN/external stay blocked.
 #
 # `local-ai` (bash in ./local-ai.sh: plain nix string escaping made the inline
-# version unreadable) runs the citadel qwen4 profile; every other host exits
-# with an error until it gets a profile back.
+# version unreadable) runs the qwen4 profile tuned per host (citadel, normandy);
+# every other host exits with an error until it gets a profile back.
 {
   config,
   lib,
