@@ -88,11 +88,12 @@ case "$host" in
       qwen4)
         # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
         # there is no mlock — pinning the model would swap-kill with the browser
-        # open.
+        # open. 128K ctx: KV cache doubles to ~4 GB; watch swap pressure with
+        # browser open.
         exec llama-server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
           --n-gpu-layers 99 \
-          --ctx-size 65536 \
+          --ctx-size 131072 \
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
@@ -108,10 +109,12 @@ case "$host" in
           --jinja
         ;;
       ornith-1.5)
+        # 9B Q8_0 ~9 GB model; KV cache scales with ctx. 24 GB total:
+        # 9 GB model + 5 GB KV cache @ 256K ctx + 4 GB headroom for macOS/apps.
         exec llama-server \
           -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
           --n-gpu-layers 99 \
-          --ctx-size 65536 \
+          --ctx-size 262144 \
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
