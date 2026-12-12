@@ -9,7 +9,7 @@
       "models": [
         {
           "id": "qwen4",
-          "name": "Qwen4-35B-A3B (citadel, ROCm)",
+          "name": "Qwen4-35B-A3B IQ2_XS (citadel, ROCm)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "off",
@@ -34,7 +34,7 @@
       "models": [
         {
           "id": "qwen4",
-          "name": "Qwen4-35B-A3B (normandy, Metal)",
+          "name": "Qwen4-35B-A3B IQ2_XS (normandy, Metal)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "off",

@@ -37,10 +37,10 @@ fi
 
 case "$host" in
   citadel)
-    # Measured on the 7900 XT: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
+    # Measured on the 7900 XT with IQ3_XXS: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
     # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
     exec llama-server \
-      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
       --n-gpu-layers 99 \
       --ctx-size 262144 \
       --parallel 1 \
@@ -50,7 +50,9 @@ case "$host" in
       --n-cpu-moe 10 \
       --threads 8 \
       --ubatch-size 512 \
-      --load-mode mmap+mlock \
+      --load-mode mmap \
+      --lazy-mode on \
+      -ot per_layer_token_embd=CPU \
       --spec-type draft-mtp \
       --spec-draft-type-k q8_0 \
       --spec-draft-type-v q4_0 \
@@ -60,10 +62,10 @@ case "$host" in
     ;;
   normandy)
     # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
-    # there is no mlock — pinning the ~17 GB model would swap-kill with the
-    # browser open.
+    # there is no mlock — pinning the model would swap-kill with the browser
+    # open.
     exec llama-server \
-      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+      -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
       --n-gpu-layers 99 \
       --ctx-size 65536 \
       --parallel 1 \
