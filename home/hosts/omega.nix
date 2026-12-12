@@ -7,6 +7,7 @@
     ../programs/git.nix
     ../programs/starship.nix
     ../programs/fzf.nix
+    ../programs/fastfetch.nix
     ../programs/zsh.nix
     ../programs/tmux.nix
     ../programs/home-manager.nix
