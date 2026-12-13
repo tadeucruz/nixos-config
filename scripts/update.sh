@@ -75,24 +75,12 @@ current_release() {
 # OGC is usually the LTS branch (v6.18.60-lts-ogc1) — a downgrade from 7.x.
 latest_tag_ogc() {
   local tag
+  # `~rc` sorts below the final release of the same base (sort -V semantics),
+  # mirroring the old python key; the ~ is stripped from the result.
   tag="$(git ls-remote --tags --refs "https://github.com/$(tool_repo ogc)" \
     | sed -n 's#.*refs/tags/\(v[0-9][^ ]*-ogc[0-9][0-9]*\)$#\1#p' \
-    | python3 -c '
-import sys
-
-def key(tag):
-    # v7.3.1-ogc5 / v7.3-ogc1 / v7.4-rc1-ogc2
-    core, _, rev = tag.rpartition("-ogc")
-    core = core.removeprefix("v")
-    rc = core.split("-rc")
-    parts = [int(p) for p in rc[0].split(".")]
-    parts += [0] * (3 - len(parts))
-    # rcs sort below the final release of the same base
-    return (parts, 0 if len(rc) == 2 else 1, int(rc[1]) if len(rc) == 2 else 0, int(rev))
-
-tags = [t for t in (line.strip() for line in sys.stdin) if t and "-lts-" not in t]
-print(max(tags, key=key) if tags else "")
-')" || die "could not list OGC tags"
+    | grep -v -- -lts- \
+    | sed 's/-rc/~rc/' | sort -V | tail -1 | sed 's/~rc/-rc/')" || die "could not list OGC tags"
   [[ -n "$tag" ]] || die "could not resolve the latest non-LTS OGC tag"
   echo "$tag"
 }
@@ -139,20 +127,14 @@ sri() {
 }
 
 rewrite_pin() {
-  local tool="$1" release="$2" hash="$3" file
+  local tool="$1" release="$2" hash="$3" file key tmp
   file="$(tool_file "$tool")"
-  python3 - "$tool" "$file" "$release" "$hash" <<'EOF'
-import re, sys
-tool, path, release, hash = sys.argv[1:5]
-src = open(path).read()
-if tool == "ogc":
-    src = re.sub(r'ogcRelease = "[^"]*";', f'ogcRelease = "{release}";', src)
-    src = re.sub(r'hash = "sha256-[^"]*";', f'hash = "{hash}";', src)
-else:
-    src = re.sub(r'release = "[^"]*";', f'release = "{release}";', src)
-    src = re.sub(r'hash = "sha256-[^"]*";', f'hash = "{hash}";', src)
-open(path, "w").write(src)
-EOF
+  key=ogcRelease
+  [[ "$tool" == ogc ]] || key=release
+  # temp file + mv instead of `sed -i`: BSD and GNU sed disagree on -i syntax.
+  tmp="${file}.tmp"
+  sed -e "s|$key = \"[^\"]*\";|$key = \"$release\";|" \
+    -e "s|hash = \"sha256-[^\"]*\";|hash = \"$hash\";|" "$file" >"$tmp" && mv "$tmp" "$file"
 }
 
 check_tool() {
