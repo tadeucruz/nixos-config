@@ -50,7 +50,7 @@ jobs:
 
       - name: Validate configurations if has changes
         if: steps.apply.outputs.updated == 'true'
-        run: | 
+        run: |
           set -euo pipefail
           just check
 
@@ -59,26 +59,3 @@ jobs:
         run: |
           git commit -m "chore: update dependencies" || true
           git push "$PUSH_URL" HEAD:main
-
-          # disabled
-          # git switch -c dependency-updates
-          # git push -f "$PUSH_URL" dependency-updates
-          #
-          # body="$(cat pr-body.md)"
-          # body="${body//\\/\\\\}"
-          # body="${body//\"/\\\"}"
-          # body="${body//$'\n'/\\n}"
-          # payload="{\"title\":\"chore: update dependencies\",\"head\":\"dependency-updates\",\"base\":\"main\",\"body\":\"${body}\"}"
-          #
-          # list="$(curl -fsS -H "Authorization: token ${TOKEN}" \
-          #   "${API}/repos/${OWNER}/${REPO}/pulls?state=open&head=${OWNER}:dependency-updates&base=main")"
-          # index="$(printf '%s' "$list" | grep -o '"number": *[0-9]*' | head -n 1 | grep -o '[0-9]*' || true)"
-          # if [ -n "$index" ]; then
-          #   curl -fsS -X PATCH -H "Authorization: token ${TOKEN}" -H "Content-Type: application/json" \
-          #     -d "$payload" "${API}/repos/${OWNER}/${REPO}/pulls/${index}" >/dev/null
-          #   echo "updated PR #${index}"
-          # else
-          #   curl -fsS -X POST -H "Authorization: token ${TOKEN}" -H "Content-Type: application/json" \
-          #     -d "$payload" "${API}/repos/${OWNER}/${REPO}/pulls" >/dev/null
-          #   echo "created PR"
-          # fi

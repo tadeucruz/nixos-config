@@ -14,6 +14,7 @@
     ../programs/zsh.nix
     ../programs/tmux.nix
     ../programs/home-manager.nix
+    ../programs/ghostty.nix
     ../programs/return-to-steam.nix
     ../programs/pi
     ../gaming.nix
