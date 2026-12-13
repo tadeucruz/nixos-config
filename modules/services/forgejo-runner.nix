@@ -20,7 +20,7 @@
         timeout = "3h";
         labels = [
           "nix:docker://git.tadeucruz.com/tadeucruz/nix-ci-builder:latest"
-          "debian-latest:docker://docker.io/debian:trixie-slim"
+          "debian-latest:docker://docker.io/node:current-trixie"
           "buildah:docker://quay.io/containers/buildah:latest"
         ];
       };
