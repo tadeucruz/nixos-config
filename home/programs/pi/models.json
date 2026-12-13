@@ -15,7 +15,7 @@
             "off": "off",
             "minimal": "low",
             "low": "low",
-            "medium": "high",
+            "medium": "low",
             "high": "high",
             "xhigh": "xhigh"
           },
@@ -57,7 +57,7 @@
             "off": "off",
             "minimal": "low",
             "low": "low",
-            "medium": "high",
+            "medium": "low",
             "high": "high",
             "xhigh": "xhigh"
           },
