@@ -6,7 +6,7 @@
   system.defaults.dock.persistent-apps = [
     "/System/Cryptexes/App/System/Applications/Safari.app"
     "/Applications/Ghostty.app"
-    "/Applications/VSCodium.app"
+    "/Applications/Zed.app"
     "/System/Applications/Mail.app"
     "/System/Applications/Photos.app"
     "/System/Applications/Calendar.app"
