@@ -5,10 +5,10 @@
     [
       btop
       curl
+      just
       ripgrep
       vim
       wget
-      gnumake
     ]
     ++ [ inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default ];
 }

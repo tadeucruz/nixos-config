@@ -27,7 +27,7 @@ jobs:
       - id: apply
         name: Apply pending bumps
         run: |
-          out="$(make update)"
+          out="$(just update)"
           if [ -n "$out" ]; then
             echo "updated=true" >> "$GITHUB_OUTPUT"
             {
@@ -52,7 +52,7 @@ jobs:
         if: steps.apply.outputs.updated == 'true'
         run: | 
           set -euo pipefail
-          make check
+          just check
 
       - name: Push bumps to main if has changes
         if: steps.apply.outputs.updated == 'true'

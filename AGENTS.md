@@ -6,9 +6,9 @@ NixOS + nix-darwin flakes repository for 4 machines belonging to Tadeu Cruz (tad
 
 - Act as an expert in Nix configuration, always following best practices and idiomatic patterns.
 - After any file change, ensure the code is formatted using `nix fmt`.
-- After any change, run `make check` to validate that all evaluations and builds pass successfully.
+- After any change, run `just check` to validate that all evaluations and builds pass successfully.
 - Keep comments concise and minimal; avoid verbose or redundant explanations in code files.
-- You need commit the file for `make check` to work 
+- You need commit the file for `just check` to work 
 - **Never** push changes to Git before explicit review and approval.
 - Alway commit Git changes in English
 

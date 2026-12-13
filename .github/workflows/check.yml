@@ -16,4 +16,4 @@ jobs:
           key: nix-cache
 
       - name: Check formatting and evaluate configurations
-        run: make check
+        run: just check
