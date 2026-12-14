@@ -101,7 +101,7 @@ in
               launchers = [
                 "applications:firefox.desktop"
                 "applications:md.obsidian.Obsidian.desktop"
-                "applications:org.kde.konsole.desktop"
+                "applications:org.kde.kwi.desktop"
                 "applications:org.kde.dolphin.desktop"
                 "applications:systemsettings.desktop"
               ];
