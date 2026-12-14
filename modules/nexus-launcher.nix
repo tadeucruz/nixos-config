@@ -8,7 +8,7 @@ let
   pname = "nexus-launcher";
 
   src = pkgs.fetchurl {
-    url = "https://github.com/domsvoboda/nexus-launcher/releases/download/v${release}/Nexus-Launcher-${release}-x86_64.AppImage";
+    url = "https://github.com/domsvoboda/nexus-launcher/releases/download/native-v${release}/Nexus-x86_64.AppImage";
     hash = "sha256-uv03DGouGXh9eLf63o268CqVMMIKTRtfXlTbK1lNUUA=";
   };
 
