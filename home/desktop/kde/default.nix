@@ -24,7 +24,7 @@ in
   # module re-seeds the KActivities DB from this on every login.
   programs.kickoffFavorites.favorites = [
     "steam.desktop"
-    "xodus-nexus.desktop"
+    "nexus-launcher.desktop"
     "net.retrodeck.retrodeck.desktop"
   ];
 

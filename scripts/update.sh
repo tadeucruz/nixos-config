@@ -2,7 +2,7 @@
 # Bump all the pinned upstream dependencies in one shot:
 #
 #   ogc      OpenGamingCollective kernel modules/ogc-kernel.nix
-#   xodus    Xodus Nexus     modules/xodus-nexus.nix
+#   nexus    Nexus Launcher  modules/nexus-launcher.nix
 #   flake    nix flake lock  flake.lock
 #
 # Used manually and by .github/workflows/check-updates.yml (single pipeline
@@ -23,7 +23,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TOOLS=(flake ogc xodus)
+TOOLS=(flake ogc nexus)
 # Tools with pending updates, printed on stdout so the workflow can use them
 # in the PR body. Human messages go to stderr.
 PENDING=""
@@ -40,7 +40,7 @@ die() {
 tool_file() {
   case "$1" in
     ogc) echo "$ROOT/modules/ogc-kernel.nix" ;;
-    xodus) echo "$ROOT/modules/xodus-nexus.nix" ;;
+    nexus) echo "$ROOT/modules/nexus-launcher.nix" ;;
     flake) echo "$ROOT/flake.lock" ;;
     *) die "unknown tool: $1 (expected ${TOOLS[*]})" ;;
   esac
@@ -49,7 +49,7 @@ tool_file() {
 tool_repo() {
   case "$1" in
     ogc) echo "OpenGamingCollective/linux" ;;
-    xodus) echo "domsvoboda/nexus-launcher" ;;
+    nexus) echo "domsvoboda/nexus-launcher" ;;
     flake) die "flake has no upstream repo" ;;
     *) die "unknown tool: $1" ;;
   esac
@@ -58,7 +58,7 @@ tool_repo() {
 tool_label() {
   case "$1" in
     ogc) echo "OGC kernel" ;;
-    xodus) echo "Xodus Nexus" ;;
+    nexus) echo "Nexus Launcher" ;;
     flake) echo "flake.lock" ;;
   esac
 }
@@ -66,7 +66,7 @@ tool_label() {
 current_release() {
   case "$1" in
     ogc) sed -n 's/^  ogcRelease = "\(.*\)";$/\1/p' "$(tool_file "$1")" ;;
-    xodus) sed -n 's/^[[:space:]]*release = "\(.*\)";$/\1/p' "$(tool_file "$1")" ;;
+    nexus) sed -n 's/^[[:space:]]*release = "\(.*\)";$/\1/p' "$(tool_file "$1")" ;;
     flake) die "flake.lock has no pinned release" ;;
   esac
 }
@@ -107,7 +107,7 @@ version_of_tag() {
   local tool="$1" tag="$2"
   case "$tool" in
     ogc) echo "$tag" ;;
-    xodus) [[ "$tag" == v* ]] && echo "${tag#v}" || die "unexpected xodus tag: $tag" ;;
+    nexus) [[ "$tag" == v* ]] && echo "${tag#v}" || die "unexpected nexus tag: $tag" ;;
     flake) die "flake has no tags" ;;
   esac
 }
@@ -116,7 +116,7 @@ asset_url() {
   local tool="$1" version="$2" tag="$3"
   case "$tool" in
     ogc) echo "https://github.com/$(tool_repo "$tool")/archive/refs/tags/${tag}.tar.gz" ;;
-    xodus) echo "https://github.com/$(tool_repo "$tool")/releases/download/${tag}/Nexus-Launcher-${version}-x86_64.AppImage" ;;
+    nexus) echo "https://github.com/$(tool_repo "$tool")/releases/download/${tag}/Nexus-Launcher-${version}-x86_64.AppImage" ;;
     flake) die "flake has no assets" ;;
   esac
 }
@@ -232,13 +232,13 @@ apply_all() {
 }
 
 usage() {
-  die "usage: $0 check | apply | <ogc|xodus|flake> --check | --apply [tag]"
+  die "usage: $0 check | apply | <ogc|nexus|flake> --check | --apply [tag]"
 }
 
 case "${1:-}" in
   check) check_all ;;
   apply) apply_all ;;
-  ogc|xodus|flake)
+  ogc|nexus|flake)
     tool="$1"
     shift
     case "${1:-}" in

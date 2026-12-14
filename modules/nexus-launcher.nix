@@ -5,7 +5,7 @@
 }:
 let
   release = "0.5.1";
-  pname = "xodus-nexus";
+  pname = "nexus-launcher";
 
   src = pkgs.fetchurl {
     url = "https://github.com/domsvoboda/nexus-launcher/releases/download/v${release}/Nexus-Launcher-${release}-x86_64.AppImage";
@@ -34,11 +34,11 @@ pkgs.appimageTools.wrapType2 {
   extraInstallCommands = ''
     desktop="$(find ${appimageContents} -maxdepth 4 -name '*.desktop' ! -name 'AppRun' | head -n1)"
     if [ -z "$desktop" ]; then
-      echo "xodus-nexus: no .desktop file found in the extracted AppImage" >&2
+      echo "nexus-launcher: no .desktop file found in the extracted AppImage" >&2
       exit 1
     fi
-    install -Dm444 "$desktop" $out/share/applications/xodus-nexus.desktop
-    sed -i 's|^Exec=.*|Exec=xodus-nexus|' $out/share/applications/xodus-nexus.desktop
+    install -Dm444 "$desktop" $out/share/applications/nexus-launcher.desktop
+    sed -i 's|^Exec=.*|Exec=nexus-launcher|' $out/share/applications/nexus-launcher.desktop
 
     if [ -d ${appimageContents}/usr/share/icons ]; then
       mkdir -p $out/share
@@ -54,14 +54,14 @@ pkgs.appimageTools.wrapType2 {
     # Electron on NixOS: no setuid chrome-sandbox, keyring locked at gamescope
     # autologin; APPIMAGE is how the app derives Steam/desktop shortcuts; Steam
     # shortcut envs break the FHS env (LD_LIBRARY_PATH/LD_PRELOAD).
-    mv $out/bin/xodus-nexus $out/bin/.xodus-nexus-wrapped
-    cat > $out/bin/xodus-nexus <<EOF
+    mv $out/bin/nexus-launcher $out/bin/.nexus-launcher-wrapped
+    cat > $out/bin/nexus-launcher <<EOF
     #!/bin/sh
-    export APPIMAGE="$out/bin/xodus-nexus"
+    export APPIMAGE="$out/bin/nexus-launcher"
     unset LD_LIBRARY_PATH LD_PRELOAD
-    exec $out/bin/.xodus-nexus-wrapped --no-sandbox --password-store=basic "\$@"
+    exec $out/bin/.nexus-launcher-wrapped --no-sandbox --password-store=basic "\$@"
     EOF
-    chmod 0755 $out/bin/xodus-nexus
+    chmod 0755 $out/bin/nexus-launcher
   '';
 
   meta = {

@@ -4,6 +4,6 @@
   imports = [
     ./programs/mangohud.nix
     ./programs/steam.nix
-    ./programs/xodus-nexus.nix
+    ./programs/nexus-launcher.nix
   ];
 }
