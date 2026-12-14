@@ -27,6 +27,7 @@
         "npm:@narumitw/pi-plan-mode@0.64.0"
         "npm:billion-context@0.1.219"
         "npm:pi-caveman@1.0.12"
+        "npm:pi-subagents@0.90.0"
         "npm:pi-web-access@0.48.0"
       ];
     };
