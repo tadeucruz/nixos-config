@@ -1,7 +1,7 @@
 { pkgs, lib, ... }:
 
 let
-  ogcRelease = "v7.3.8-ogc3";
+  ogcRelease = "v7.3.8-ogc4";
 
   # OGC renumbers the kernel (Makefile VERSION=7), so the source tarball
   # reports e.g. 7.2.9. Built directly from OGC's git-archive source (patches
@@ -10,7 +10,7 @@ let
 
   ogcSrc = pkgs.fetchurl {
     url = "https://github.com/OpenGamingCollective/linux/archive/refs/tags/${ogcRelease}.tar.gz";
-    hash = "sha256-sRE+wyfKCC5KUbAKepj8kgXg8X83nGLnj+6MvsdGKEg=";
+    hash = "sha256-vej0TUTyp2hU2a8PidMkTzRQUhfQiXEKbcmqDMAuEFY=";
   };
 in
 # linux_latest.override does not propagate src/version, so build the kernel

@@ -107,7 +107,9 @@ version_of_tag() {
   local tool="$1" tag="$2"
   case "$tool" in
     ogc) echo "$tag" ;;
-    nexus) [[ "$tag" == v* ]] && echo "${tag#v}" || die "unexpected nexus tag: $tag" ;;
+    nexus)
+      [[ "$tag" == native-v* ]] && echo "${tag#native-v}" || die "unexpected nexus tag: $tag"
+      ;;
     flake) die "flake has no tags" ;;
   esac
 }
@@ -116,7 +118,7 @@ asset_url() {
   local tool="$1" version="$2" tag="$3"
   case "$tool" in
     ogc) echo "https://github.com/$(tool_repo "$tool")/archive/refs/tags/${tag}.tar.gz" ;;
-    nexus) echo "https://github.com/$(tool_repo "$tool")/releases/download/${tag}/Nexus-Launcher-${version}-x86_64.AppImage" ;;
+    nexus) echo "https://github.com/$(tool_repo "$tool")/releases/download/${tag}/Nexus-x86_64.AppImage" ;;
     flake) die "flake has no assets" ;;
   esac
 }
