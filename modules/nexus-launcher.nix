@@ -24,6 +24,18 @@ pkgs.appimageTools.wrapType2 {
   # Game launch needs the 32-bit loader in the FHS env (/lib/ld-linux.so.2).
   multiArch = true;
 
+  # 0.6.0 walks $XDG_DATA_HOME from / and rejects any ancestor that appears
+  # unowned. Inside bwrap's user namespace only uid 1000 is mapped, so
+  # root-owned /home shows as 65534 and fails. Shadow /home with a tmpfs
+  # (owned by the mapped user in-namespace) and re-bind the real home dir.
+  extraBwrapArgs = [
+    "--tmpfs"
+    "/home"
+    "--bind"
+    "$HOME"
+    "$HOME"
+  ];
+
   extraPkgs =
     pkgs2: with pkgs2; [
       # The runtime's proton script is `#!/usr/bin/env python3`.
@@ -51,15 +63,15 @@ pkgs.appimageTools.wrapType2 {
       chmod -R u+w $out/share/pixmaps
     fi
 
-    # Electron on NixOS: no setuid chrome-sandbox, keyring locked at gamescope
-    # autologin; APPIMAGE is how the app derives Steam/desktop shortcuts; Steam
-    # shortcut envs break the FHS env (LD_LIBRARY_PATH/LD_PRELOAD).
+    # APPIMAGE is how the app derives Steam/desktop shortcuts; Steam shortcut
+    # envs break the FHS env (LD_LIBRARY_PATH/LD_PRELOAD). The launcher shim
+    # must not forward Electron flags: 0.6.0 is native and rejects them.
     mv $out/bin/nexus-launcher $out/bin/.nexus-launcher-wrapped
     cat > $out/bin/nexus-launcher <<EOF
     #!/bin/sh
     export APPIMAGE="$out/bin/nexus-launcher"
     unset LD_LIBRARY_PATH LD_PRELOAD
-    exec $out/bin/.nexus-launcher-wrapped --no-sandbox --password-store=basic "\$@"
+    exec $out/bin/.nexus-launcher-wrapped "\$@"
     EOF
     chmod 0755 $out/bin/nexus-launcher
   '';
