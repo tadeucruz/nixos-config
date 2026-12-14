@@ -17,6 +17,7 @@ in
     ./kickoff-favorites.nix
     ./virtual-keyboard.nix
     ./xwayland-input.nix
+    ../../programs/kwi.nix
   ];
 
   # Single source of truth for the menu favorites — the kickoff-favorites
@@ -118,4 +119,6 @@ in
   home.activation.rebuildKdeSycoca = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${lib.getExe' pkgs.kdePackages.kservice "kbuildsycoca6"} --noincremental || true
   '';
+
+  home.packages = with pkgs; [ wl-clipboard ];
 }
