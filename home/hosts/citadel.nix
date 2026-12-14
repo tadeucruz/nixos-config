@@ -16,12 +16,14 @@
     ../programs/home-manager.nix
     ../programs/ghostty.nix
     ../programs/llama-cpp
+    ../programs/stable-diffusion-cpp.nix
     ../programs/return-to-steam.nix
     ../programs/pi
     ../gaming.nix
   ];
 
   llama-cpp.gpu = "rocm";
+  stable-diffusion-cpp.gpu = "rocm";
 
   home.stateVersion = "26.11";
 }
