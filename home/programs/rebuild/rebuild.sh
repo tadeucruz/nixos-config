@@ -161,22 +161,22 @@ scan_rebuilds() {
   # macOS with 700+ procs, slow enough that the build ended mid-scan).
   # The awk program text itself contains the search patterns, so the scan
   # would match itself (its cmdline carries them). Filter in awk: exclude
-  # every process whose ppid is $$ (our children in the pipeline: ps/awk)
-  # or whose pid is $$/PPID. Real rebuilds are never our direct children
-  # at scan time (they were started from another shell/service).
-  local self=$$ parent=$PPID
-  # Ancestor set passed to awk: pids of $$ and every parent up to init.
-  # Pipeline children (ps/awk) are excluded by ppid == self; ancestors by
-  # pid in the set. Anything mentioning the patterns in its cmdline that is
-  # NOT in the set is a real external process (e.g. a test harness whose
-  # own command string embeds "nh darwin switch" — indistinguishable from
-  # a real build by cmdline alone, accept that false positive).
+  # every process whose ppid is $self (our children in the pipeline:
+  # ps/awk) or whose pid is in the ancestor set. Real rebuilds are never
+  # our direct children at scan time (started elsewhere).
+  # BASHPID, not $$: inside $(...) / pipelines $$ still expands to the
+  # main shell pid in some shells, while BASHPID is the subshell that
+  # actually runs ps/awk — ppid comparisons must use the real parent.
+  local self=${BASHPID:-$$} parent=$PPID
+  # Ancestor set in ONE ps snapshot (was: a ps per ancestor, which also
+  # forked subshells whose $$ pointed at the wrong shell). Pipeline
+  # children (ps/awk) are excluded by ppid == self; ancestors by pid=set.
   local ancestors=" $self $parent "
-  local ap="$PPID"
-  while [ -n "$ap" ] && [ "$ap" != 0 ] && [ "$ap" != 1 ]; do
-    ancestors="$ancestors$ap "
-    ap="$(ps -p "$ap" -o ppid= 2>/dev/null | tr -d ' ')"
-  done
+  ancestors="$ancestors$(ps -axo pid=,ppid= 2>/dev/null | awk -v start="$PPID" '
+    BEGIN { cur = start }
+    { pp[$1] = $2 }
+    END { while (cur != 1 && cur != 0 && cur != "") { cur = pp[cur]; if (cur != 1 && cur != 0 && cur != "") print cur } }' | tr '\n' ' ')"
+  case "$ancestors" in *" "*) ;; *) ancestors="$ancestors " ;; esac
   ps -axo pid=,ppid=,command= 2>/dev/null | awk -v host="$host" -v self="$self" -v ancestors="$ancestors" '
     {
       pid = $1; ppid = $2
@@ -184,10 +184,12 @@ scan_rebuilds() {
       if (index(ancestors, " " pid " ")) next
       sub(/^[[:space:]]*[0-9]+[[:space:]]+[0-9]+[[:space:]]+/, "", $0)
       cmd = $0
-      c = " " cmd " "
-      if (c ~ / nh os | nh darwin | nixos-rebuild | darwin-rebuild /) { print pid "\t" ppid "\t" cmd; next }
-      split(cmd, w, /[[:space:]]+/)
-      n = split(cmd, w, /[[:space:]]+/); for (i = 1; i <= n; i++) if (w[i] == "nh" || w[i] == "nixos-rebuild" || w[i] == "darwin-rebuild") { print pid "\t" ppid "\t" cmd; next }
+      n = split(cmd, w, /[[:space:]]+/)
+      for (i = 1; i <= n; i++) {
+        base = w[i]; sub(/.*\//, "", base)
+        if (base == "nh" && (w[i+1] == "os" || w[i+1] == "darwin")) { print pid "\t" ppid "\t" cmd; next }
+        if (base == "nixos-rebuild" || base == "darwin-rebuild") { print pid "\t" ppid "\t" cmd; next }
+      }
       if (cmd ~ "nix build" && (index(cmd, "#" host) || index(cmd, "nixosConfigurations." host) || index(cmd, "darwinConfigurations." host))) print pid "\t" ppid "\t" cmd
     }' | while IFS="$(printf '\t')" read -r pid ppid cmd; do
     [ -n "$pid" ] || continue
