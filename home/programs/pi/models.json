@@ -19,10 +19,22 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
           "contextWindow": 262144,
-          "maxTokens": 16384
+          "maxTokens": 16384,
+          "compat": {
+            "thinkingFormat": "openrouter",
+            "supportsStrictMode": true,
+            "sendSessionAffinityHeaders": true
+          }
         },
         {
           "id": "ornith-1.5",
@@ -36,8 +48,15 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
           "contextWindow": 262144,
           "maxTokens": 16384
         }
@@ -61,8 +80,15 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
           "contextWindow": 65536,
           "maxTokens": 16384
         },
@@ -78,8 +104,15 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
           "contextWindow": 65536,
           "maxTokens": 16384
         }
@@ -103,8 +136,15 @@
             "high": "high",
             "xhigh": "xhigh"
           },
-          "input": ["text"],
-          "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
           "contextWindow": 8192,
           "maxTokens": 2048
         }
