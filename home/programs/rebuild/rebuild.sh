@@ -246,6 +246,43 @@ wait_for_pids() {
   done
 }
 
+
+# Holder invisible to scan_rebuilds (e.g. in git-pull/clean phase, or a
+# `systemd-inhibit` wrapper whose cmdline hides nh): poll the lock itself.
+# Exit 0 when we now own it; caller decides whether to follow or run.
+# Ctrl-C (trap) stops the wait, not the holder.
+wait_for_lock() {
+  local t0 now n=0
+  t0=$(date +%s)
+  log "lock held (holder not visible yet — may be in git pull/clean phase)."
+  log "Waiting for the lock (Ctrl-C stops waiting, not the holder)..."
+  while :; do
+    if acquire_lock; then
+      now=$(date +%s)
+      log "lock acquired after $(fmt_elapsed $((now-t0))). proceeding."
+      return 0
+    fi
+    # holder may have just become visible; surface it once
+    if [ $((n % 6)) = 0 ]; then
+      kind="$(report_busy)"
+      case "$kind" in
+        service) log "holder identified: $service (following for a bit)"; follow_service; return 1 ;;
+        manual)
+          records="$(busy_records)"
+          log "holder identified:"
+          printf '%s\n' "$records" >&2
+          follow_manual "$(printf '%s' "$records")"
+          return 1
+          ;;
+      esac
+    fi
+    n=$((n+1))
+    now=$(date +%s)
+    printf '\rrebuild: waiting for lock... elapsed %s   ' "$(fmt_elapsed $((now-t0)))" >&2
+    sleep 5
+  done
+}
+
 # --- follow modes ------------------------------------------------------------
 
 follow_service() {
@@ -407,8 +444,37 @@ if ! acquire_lock; then
       exit $?
       ;;
     *)
-      err "the lock holder is not visible as a process; exiting with 75 (try again later)."
-      exit 75
+      # Holder exists (lock is held) but scan can't see it yet — in
+      # git-pull/clean phase or behind a wrapper. Poll the lock itself
+      # instead of dead-ending at 75.
+      if wait_for_lock; then
+        # We own the lock now, but only proceed with our own rebuild if
+        # the holder finished OK. wait_for_lock returns 0 both when it
+        # acquired the lock after following, and when the lock simply
+        # freed; release and re-detect to decide cleanly.
+        release_lock
+        kind="$(report_busy)"
+        case "$kind" in
+          service) follow_service; exit $? ;;
+          manual)
+            records="$(busy_records)"
+            follow_manual "$(printf '%s' "$records")"
+            exit $?
+            ;;
+          "")
+            # Holder gone and lock free -> run our own rebuild under lock.
+            acquire_lock || { err "lock re-taken during handoff; try again."; exit 75; }
+            log "no rebuild running. Starting: $(print_steps)"
+            do_rebuild
+            rc=$?
+            [ "$rc" != 0 ] && err "rebuild failed with exit code $rc."
+            exit "$rc"
+            ;;
+        esac
+      else
+        # wait_for_lock already followed the holder to completion.
+        exit $?
+      fi
       ;;
   esac
 fi
