@@ -96,6 +96,9 @@
 
   networking.hostName = hostname;
 
+  # RTX 3060 = sm_86. Sem isto CUDA compila kernels p/ todas arches do nixpkgs (llama-cpp ~2h).
+  nixpkgs.config.cudaCapabilities = [ "8.6" ];
+
   services = {
     awcc.enable = true;
 
