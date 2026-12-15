@@ -97,9 +97,12 @@ case "$host" in
         # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
         # there is no mlock — pinning the model would swap-kill with the browser
         # open. 128K ctx: KV cache doubles to ~4 GB; watch swap pressure with
-        # browser open.
+        # browser open. --no-mmproj: text-only consumers (Pi) never send images,
+        # so skip the ~0.9 GB projector; --cache-ram 2048 caps the default 8 GiB
+        # prompt cache that otherwise competes with the browser for RAM.
         server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 131072 \
           --parallel 1 \
@@ -108,6 +111,7 @@ case "$host" in
           --cache-type-v q4_0 \
           --load-mode mmap \
           --lazy-mode on \
+          --cache-ram 2048 \
           -ot per_layer_token_embd=CPU \
           --spec-type draft-mtp \
           --spec-draft-n-max 2 \
@@ -119,8 +123,10 @@ case "$host" in
       ornith-1.5)
         # 9B Q8_0 ~9 GB model; KV cache scales with ctx. 24 GB total:
         # 9 GB model + 5 GB KV cache @ 256K ctx + 4 GB headroom for macOS/apps.
+        # --no-mmproj / --cache-ram 2048: same reasoning as qwen4 above.
         server \
           -hf ornith-ai/Ornith-1.5-9B-GGUF:Q8_0 \
+          --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \
@@ -128,6 +134,7 @@ case "$host" in
           --cache-type-k q8_0 \
           --cache-type-v q4_0 \
           --load-mode mmap \
+          --cache-ram 2048 \
           --alias ornith-1.5 \
           --jinja
         ;;
