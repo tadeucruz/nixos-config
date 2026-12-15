@@ -12,6 +12,7 @@
     ../programs/fzf.nix
     ../programs/fastfetch.nix
     ../programs/zsh.nix
+    ../programs/rebuild
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../programs/ghostty.nix

@@ -6,7 +6,7 @@
 {
   home = {
     # nix-darwin injects `mas` only inside its own brew bundle call; the
-    # `rebuild` alias needs it on PATH to upgrade masApps.
+    # `rebuild` script needs it on PATH to upgrade masApps.
     packages = [ pkgs.mas ];
 
     sessionVariables = {
