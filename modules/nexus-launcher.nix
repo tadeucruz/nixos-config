@@ -4,12 +4,12 @@
   ...
 }:
 let
-  release = "0.6.0";
+  release = "0.6.1";
   pname = "nexus-launcher";
 
   src = pkgs.fetchurl {
     url = "https://github.com/domsvoboda/nexus-launcher/releases/download/native-v${release}/Nexus-x86_64.AppImage";
-    hash = "sha256-uv03DGouGXh9eLf63o268CqVMMIKTRtfXlTbK1lNUUA=";
+    hash = "sha256-i1pS5PVxrI1EOqM09c6y3kquv3qwj3s1Q63Yzx22nOQ=";
   };
 
   appimageContents = pkgs.appimageTools.extract {
