@@ -45,6 +45,9 @@ esac
 host="@HOSTNAME@"
 flake_dir="@FLAKE_DIR@"
 flock_bin="@FLOCK@"
+awk_bin="@AWK@"
+sed_bin="@SED@"
+ps_bin="@PS@"
 service="nixos-upgrade.service"
 if [ "$is_darwin" = 1 ]; then
   lock_file="${TMPDIR:-/tmp}/nixos-config-rebuild.lock"
@@ -120,9 +123,9 @@ acquire_lock() {
 
 proc_cmdline() {
   if [ -r "/proc/$1/cmdline" ]; then
-    tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null | sed 's/[[:space:]]*$//'
+    tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null | "$sed_bin" 's/[[:space:]]*$//'
   else
-    ps -p "$1" -o command= 2>/dev/null | sed 's/^[[:space:]]*//'
+    "$ps_bin" -p "$1" -o command= 2>/dev/null | "$sed_bin" 's/^[[:space:]]*//'
   fi
 }
 
@@ -130,7 +133,7 @@ proc_start() {
   if [ -r "/proc/$1/stat" ]; then
     awk '{print $22}' "/proc/$1/stat" 2>/dev/null
   else
-    ps -p "$1" -o lstart= 2>/dev/null | sed 's/^ *//;s/ *$//'
+    "$ps_bin" -p "$1" -o lstart= 2>/dev/null | "$sed_bin" 's/^ *//;s/ *$//'
   fi
 }
 
@@ -172,12 +175,12 @@ scan_rebuilds() {
   # forked subshells whose $$ pointed at the wrong shell). Pipeline
   # children (ps/awk) are excluded by ppid == self; ancestors by pid=set.
   local ancestors=" $self $parent "
-  ancestors="$ancestors$(ps -axo pid=,ppid= 2>/dev/null | awk -v start="$PPID" '
+  ancestors="$ancestors$(  "$ps_bin" -axo pid=,ppid= 2>/dev/null | "$awk_bin" -v start="$PPID" '
     BEGIN { cur = start }
     { pp[$1] = $2 }
     END { while (cur != 1 && cur != 0 && cur != "") { cur = pp[cur]; if (cur != 1 && cur != 0 && cur != "") print cur } }' | tr '\n' ' ')"
   case "$ancestors" in *" "*) ;; *) ancestors="$ancestors " ;; esac
-  ps -axo pid=,ppid=,command= 2>/dev/null | awk -v host="$host" -v self="$self" -v ancestors="$ancestors" '
+  "$ps_bin" -axo pid=,ppid=,command= 2>/dev/null | "$awk_bin" -v host="$host" -v self="$self" -v ancestors="$ancestors" '
     {
       pid = $1; ppid = $2
       if (ppid == self) next
@@ -204,7 +207,7 @@ is_ancestor_of_self() {
   p="$PPID"
   while [ -n "$p" ] && [ "$p" != 0 ] && [ "$p" != 1 ]; do
     [ "$p" = "$target" ] && return 0
-    p="$(ps -p "$p" -o ppid= 2>/dev/null | tr -d ' ')"
+    p="$("$ps_bin" -p "$p" -o ppid= 2>/dev/null | tr -d ' ')"
   done
   return 1
 }
