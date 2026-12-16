@@ -16,8 +16,8 @@
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../programs/ghostty.nix
-    ../programs/llama-cpp
-    ../programs/stable-diffusion-cpp.nix
+    # ../programs/llama-cpp
+    # ../programs/stable-diffusion-cpp.nix
     ../development.nix
     ../programs/pi
     ../programs/neovim.nix
@@ -28,8 +28,8 @@
     ../gaming.nix
   ];
 
-  llama-cpp.gpu = "cuda";
-  stable-diffusion-cpp.gpu = "cuda";
+  # llama-cpp.gpu = "cuda";
+  # stable-diffusion-cpp.gpu = "cuda";
 
   home.stateVersion = "26.11";
 }
