@@ -26,13 +26,7 @@
         {
           metal = pkgs.stable-diffusion-cpp;
           rocm = pkgs.stable-diffusion-cpp-rocm;
-          # nixpkgs' -cuda only overrides cudaSupport; rocmSupport inherits the
-          # global config (true on prothean for the iGPU), so the build also
-          # compiles all 16 HIP arches. Pin it off like llama-cpp does.
-          cuda = pkgs.stable-diffusion-cpp.override {
-            cudaSupport = true;
-            rocmSupport = false;
-          };
+          cuda = pkgs.stable-diffusion-cpp-cuda;
         }
         .${config.stable-diffusion-cpp.gpu}
       )
