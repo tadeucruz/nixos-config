@@ -1,4 +1,5 @@
 {
+  lib,
   hostname,
   pkgs,
   username,
@@ -33,33 +34,31 @@
 
   # Desktops may be in use at 04:30; the build must not fight a game for IO.
   #
-  # Shared lock with the manual `rebuild` script: preStart installs the
-  # lockfile world-writable (so the user script can lock it too) and fails
-  # fast if a manual rebuild holds it — the timer retries next cycle rather
-  # than running two builds at once. Trade-off accepted in the plan.
+  # Shared lock with the manual `rebuild` script. The lockfile lives in
+  # world-writable /run/lock so the user-side script can open it too; a
+  # tmpfile creates it at boot instead of waiting for the timer (which used
+  # to leave `rebuild` looping on a lock it could never create).
   #
-  # The lock is held for the whole run via fd 9 (inherited by `script`),
-  # not by the `-` flock probe in preStart, which only tests it and exits
-  # immediately. postStart closes fd 9 in the unit's shell — the script
-  # itself never touches the lock.
+  # The flock runs inside the unit's `script`, not preStart: each unit
+  # command is its own process, so a `exec 9>>` in preStart dies with it and
+  # the ExecStart would run unlocked. `lib.mkBefore` keeps the lock ahead of
+  # the generated nixos-rebuild body, and the fd stays open for the run.
+  systemd.tmpfiles.rules = [
+    "f /run/lock/nixos-config-rebuild.lock 0666 root root -"
+  ];
+
   systemd.services.nixos-upgrade = {
     serviceConfig = {
       Nice = 10;
       IOSchedulingClass = "idle";
     };
 
-    preStart = ''
-      ${pkgs.coreutils}/bin/install -m 0666 /dev/null /run/lock/nixos-config-rebuild.lock
+    script = lib.mkBefore ''
       exec 9>>/run/lock/nixos-config-rebuild.lock
       if ! ${pkgs.util-linux}/bin/flock -n 9; then
         echo "nixos-config-rebuild.lock held by a manual rebuild; skipping this run" >&2
-        exec 9>&-
         exit 75
       fi
-    '';
-
-    postStart = ''
-      exec 9>&-
     '';
   };
 }

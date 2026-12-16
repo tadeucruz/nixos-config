@@ -61,6 +61,7 @@ err() { printf 'rebuild: %s\n' "$*" >&2; }
 
 FOLLOW_PID=""
 lock_kind=""
+lock_error=""
 
 release_lock() {
   if [ "$lock_kind" = flock ]; then
@@ -85,8 +86,15 @@ trap 'exit 130' INT TERM
 # --- locking (shared with nixos-upgrade.service on Linux) --------------------
 # flock locks live on the open file description, so holding fd 9 open keeps
 # the lock for the whole run; the EXIT trap closes it.
+# Returns 0 acquired, 1 held by someone else, 2 lock unusable (no permission).
+# Distinguishing 2 matters: chasing a contended lock forever looks identical
+# to chasing a lockfile this user can never create.
 acquire_lock() {
-  if [ -n "$flock_bin" ] && [ -x "$flock_bin" ] && (>>"$lock_file") 2>/dev/null; then
+  if [ -n "$flock_bin" ] && [ -x "$flock_bin" ]; then
+    if ! (>>"$lock_file") 2>/dev/null; then
+      lock_error="cannot open lock file $lock_file — fix: sudo touch $lock_file && sudo chmod 0666 $lock_file"
+      return 2
+    fi
     exec 9>>"$lock_file"
     if "$flock_bin" -n 9; then
       lock_kind=flock
@@ -101,6 +109,10 @@ acquire_lock() {
     printf '%s\n' "$$" >"$lock_dir/pid"
     lock_kind=mkdir
     return 0
+  fi
+  if [ ! -d "$lock_dir" ]; then
+    lock_error="cannot create lock dir $lock_dir — fix: check write permission on $(dirname "$lock_dir")"
+    return 2
   fi
   if [ -f "$lock_dir/pid" ]; then
     local old_pid
@@ -249,7 +261,8 @@ wait_for_pids() {
 
 # Holder invisible to scan_rebuilds (e.g. in git-pull/clean phase, or a
 # `systemd-inhibit` wrapper whose cmdline hides nh): poll the lock itself.
-# Exit 0 when we now own it; caller decides whether to follow or run.
+# Returns 0 when we now own it, 2 when the lock is unusable; if the holder
+# becomes visible it follows it and exits with the holder's result.
 # Ctrl-C (trap) stops the wait, not the holder.
 wait_for_lock() {
   local t0 now n=0
@@ -257,22 +270,26 @@ wait_for_lock() {
   log "lock held (holder not visible yet — may be in git pull/clean phase)."
   log "Waiting for the lock (Ctrl-C stops waiting, not the holder)..."
   while :; do
-    if acquire_lock; then
-      now=$(date +%s)
-      log "lock acquired after $(fmt_elapsed $((now-t0))). proceeding."
-      return 0
-    fi
+    acquire_lock
+    case $? in
+      0)
+        now=$(date +%s)
+        log "lock acquired after $(fmt_elapsed $((now-t0))). proceeding."
+        return 0
+        ;;
+      2) err "$lock_error"; return 2 ;;
+    esac
     # holder may have just become visible; surface it once
     if [ $((n % 6)) = 0 ]; then
       kind="$(report_busy)"
       case "$kind" in
-        service) log "holder identified: $service (following for a bit)"; follow_service; return 1 ;;
+        service) log "holder identified: $service (following for a bit)"; follow_service; exit $? ;;
         manual)
           records="$(busy_records)"
           log "holder identified:"
           printf '%s\n' "$records" >&2
           follow_manual "$(printf '%s' "$records")"
-          return 1
+          exit $?
           ;;
       esac
     fi
@@ -428,7 +445,12 @@ if [ "$force" = 0 ]; then
   esac
 fi
 
-if ! acquire_lock; then
+acquire_lock; lock_rc=$?
+if [ "$lock_rc" = 2 ]; then
+  err "$lock_error"
+  exit 75
+fi
+if [ "$lock_rc" != 0 ]; then
   # Race: the timer (or a second manual rebuild) took the lock between
   # detection and here.
   if [ "$force" = 1 ]; then
@@ -447,34 +469,30 @@ if ! acquire_lock; then
       # Holder exists (lock is held) but scan can't see it yet — in
       # git-pull/clean phase or behind a wrapper. Poll the lock itself
       # instead of dead-ending at 75.
-      if wait_for_lock; then
-        # We own the lock now, but only proceed with our own rebuild if
-        # the holder finished OK. wait_for_lock returns 0 both when it
-        # acquired the lock after following, and when the lock simply
-        # freed; release and re-detect to decide cleanly.
-        release_lock
-        kind="$(report_busy)"
-        case "$kind" in
-          service) follow_service; exit $? ;;
-          manual)
-            records="$(busy_records)"
-            follow_manual "$(printf '%s' "$records")"
-            exit $?
-            ;;
-          "")
-            # Holder gone and lock free -> run our own rebuild under lock.
-            acquire_lock || { err "lock re-taken during handoff; try again."; exit 75; }
-            log "no rebuild running. Starting: $(print_steps)"
-            do_rebuild
-            rc=$?
-            [ "$rc" != 0 ] && err "rebuild failed with exit code $rc."
-            exit "$rc"
-            ;;
-        esac
-      else
-        # wait_for_lock already followed the holder to completion.
-        exit $?
+      wait_for_lock; lock_rc=$?
+      if [ "$lock_rc" = 2 ]; then
+        exit 75
       fi
+      # We own the lock; re-detect before starting our own build so a
+      # freshly-visible holder still gets followed instead of doubled.
+      release_lock
+      kind="$(report_busy)"
+      case "$kind" in
+        service) follow_service; exit $? ;;
+        manual)
+          records="$(busy_records)"
+          follow_manual "$(printf '%s' "$records")"
+          exit $?
+          ;;
+        "")
+          acquire_lock || { err "lock re-taken during handoff; try again."; exit 75; }
+          log "no rebuild running. Starting: $(print_steps)"
+          do_rebuild
+          rc=$?
+          [ "$rc" != 0 ] && err "rebuild failed with exit code $rc."
+          exit "$rc"
+          ;;
+      esac
       ;;
   esac
 fi
