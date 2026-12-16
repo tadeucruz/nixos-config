@@ -16,8 +16,8 @@
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../programs/ghostty.nix
-    # ../programs/llama-cpp
-    # ../programs/stable-diffusion-cpp.nix
+    ../programs/llama-cpp
+    ../programs/stable-diffusion-cpp.nix
     ../development.nix
     ../programs/pi
     ../programs/neovim.nix
