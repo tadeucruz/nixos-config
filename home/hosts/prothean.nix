@@ -28,8 +28,8 @@
     ../gaming.nix
   ];
 
-  # llama-cpp.gpu = "cuda";
-  # stable-diffusion-cpp.gpu = "cuda";
+  llama-cpp.gpu = "cuda";
+  stable-diffusion-cpp.gpu = "cuda";
 
   home.stateVersion = "26.11";
 }
