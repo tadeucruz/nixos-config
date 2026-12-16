@@ -26,7 +26,9 @@
         {
           metal = pkgs.stable-diffusion-cpp;
           rocm = pkgs.stable-diffusion-cpp-rocm;
-          cuda = pkgs.stable-diffusion-cpp-cuda;
+          cuda = pkgs.stable-diffusion-cpp-cuda.overrideAttrs (old: {
+            makeFlags = [ "-j1" ];
+          });
         }
         .${config.stable-diffusion-cpp.gpu}
       )
