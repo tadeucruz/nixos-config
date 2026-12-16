@@ -99,6 +99,12 @@
   # RTX 3060 = sm_86. Sem isto CUDA compila kernels p/ todas arches do nixpkgs (llama-cpp ~2h).
   nixpkgs.config.cudaCapabilities = [ "8.6" ];
 
+  # prothean tem 14GiB RAM — nvcc + CUTLASS consome muito; limita jobs globalmente
+  nix.settings = {
+    max-jobs = 4;
+    cores = 4;
+  };
+
   services = {
     awcc.enable = true;
 
