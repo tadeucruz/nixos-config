@@ -42,10 +42,14 @@ in
             cudaSupport = false;
             rocmSupport = true;
           };
-          cuda = pkgs.llama-cpp.override {
-            cudaSupport = true;
-            rocmSupport = false;
-          };
+          cuda =
+            (pkgs.llama-cpp.override {
+              cudaSupport = true;
+              rocmSupport = false;
+            }).overrideAttrs
+              (old: {
+                makeFlags = [ "-j3" ];
+              });
         }
         .${config.llama-cpp.gpu}
       )
