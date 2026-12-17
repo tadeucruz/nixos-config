@@ -49,7 +49,7 @@ git-check:
       exit 1
     fi
 
-# Apply dependency bumps (flake.lock, OGC kernel, Xodus Nexus)
+# Apply dependency bumps (flake.lock, Xodus Nexus)
 update:
     @./scripts/update.sh apply
 

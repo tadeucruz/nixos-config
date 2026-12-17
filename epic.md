@@ -81,7 +81,7 @@ keys/MOKs/lanzaboote explicitly do not count.
 
 | Host | TPM2 | IOMMU/kexec/BPF | Score | Notes |
 |---|---|---|---|---|
-| `citadel` | ✅ | ✅ | 4/8 | #2 TPM2 ✅, #5 IOMMU ✅, #7 kexec ✅ and #8 BPF LSM ✅; #4 measured boot active but partial (2026-10-17); #6 lockdown attempt rolled back 2026-10-31 (boot failures on prothean/legion — citadel was not rebuilt with it). Repo pins OGC 7.2.14 (pending rebuild). Still suspect for Witcher 3 DX12 freezes. |
+| `citadel` | ✅ | ✅ | 4/8 | #2 TPM2 ✅, #5 IOMMU ✅, #7 kexec ✅ and #8 BPF LSM ✅; #4 measured boot active but partial (2026-10-17); #6 lockdown attempt rolled back 2026-10-31 (boot failures on prothean/legion — citadel was not rebuilt with it). Still suspect for Witcher 3 DX12 freezes. |
 | `legion` | ✅ | ✅ | 4/8 | #2 TPM2 ✅, #5 IOMMU ✅, #7 kexec ✅ and #8 BPF LSM ✅; #4 measured boot active but partial (2026-10-17); #6 attempts on 2026-10-31 (stock image) and 2026-11-08 (certificate-embedded image) both hung before journald and were removed. |
 | `omega` | ✅ | ✅ | 4/8 | #2 TPM2 ✅, #5 IOMMU ✅, #7 kexec ✅ and #8 BPF LSM ✅; #4 measured boot active but partial (2026-10-17); libvirt passthrough verified; #6 **not possible** on the stock 26.05 kernel (2026-10-31, static analysis of the pinned nixpkgs-stable — no SSH needed). |
 | `prothean` | ✅ | ✅ | 4/8 | #2 TPM2 ✅, #5 IOMMU ✅, #7 kexec ✅ and #8 BPF LSM ✅; #4 measured boot active but partial (2026-10-17); #6 lockdown attempt failed to boot (pre-journald hang, 2026-10-31) and was rolled back — running generation 35. |
@@ -150,9 +150,8 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
 
 - On `citadel`, the kernel command line showed `AMD-Vi: Unknown option - 'on'`
   and listed `lockdown=integrity` under "Unknown kernel command line
-  parameters". So neither IOMMU (#5) nor lockdown (#6) was in effect — the OGC
-  kernel does not support those options as written. `/sys/kernel/security/lockdown`
-  was absent.
+  parameters". So neither IOMMU (#5) nor lockdown (#6) was in effect.
+  `/sys/kernel/security/lockdown` was absent.
 - The freeze signature on `citadel` (Witcher 3 DX12) — `RenderThread` pegged at
   ~100% CPU with the GPU idle, no amdgpu ring timeout, `vkd3d_fence`/`vkd3d_queue`
   threads idle — matches the known upstream vkd3d-proton issues

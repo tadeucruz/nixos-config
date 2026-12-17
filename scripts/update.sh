@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Bump all the pinned upstream dependencies in one shot:
 #
-#   ogc      OpenGamingCollective kernel modules/ogc-kernel.nix
 #   nexus    Nexus Launcher  modules/nexus-launcher.nix
 #   flake    nix flake lock  flake.lock
 #
@@ -23,7 +22,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TOOLS=(flake ogc nexus)
+TOOLS=(flake nexus)
 # Tools with pending updates, printed on stdout so the workflow can use them
 # in the PR body. Human messages go to stderr.
 PENDING=""
@@ -39,7 +38,6 @@ die() {
 
 tool_file() {
   case "$1" in
-    ogc) echo "$ROOT/modules/ogc-kernel.nix" ;;
     nexus) echo "$ROOT/modules/nexus-launcher.nix" ;;
     flake) echo "$ROOT/flake.lock" ;;
     *) die "unknown tool: $1 (expected ${TOOLS[*]})" ;;
@@ -48,7 +46,6 @@ tool_file() {
 
 tool_repo() {
   case "$1" in
-    ogc) echo "OpenGamingCollective/linux" ;;
     nexus) echo "domsvoboda/nexus-launcher" ;;
     flake) die "flake has no upstream repo" ;;
     *) die "unknown tool: $1" ;;
@@ -57,7 +54,6 @@ tool_repo() {
 
 tool_label() {
   case "$1" in
-    ogc) echo "OGC kernel" ;;
     nexus) echo "Nexus Launcher" ;;
     flake) echo "flake.lock" ;;
   esac
@@ -65,26 +61,12 @@ tool_label() {
 
 current_release() {
   case "$1" in
-    ogc) sed -n 's/^  ogcRelease = "\(.*\)";$/\1/p' "$(tool_file "$1")" ;;
     nexus) sed -n 's/^[[:space:]]*release = "\(.*\)";$/\1/p' "$(tool_file "$1")" ;;
     flake) die "flake.lock has no pinned release" ;;
   esac
 }
 
 # /releases/latest answers with the most recently published release, which for
-# OGC is usually the LTS branch (v6.18.60-lts-ogc1) — a downgrade from 7.x.
-latest_tag_ogc() {
-  local tag
-  # `~rc` sorts below the final release of the same base (sort -V semantics),
-  # mirroring the old python key; the ~ is stripped from the result.
-  tag="$(git ls-remote --tags --refs "https://github.com/$(tool_repo ogc)" \
-    | sed -n 's#.*refs/tags/\(v[0-9][^ ]*-ogc[0-9][0-9]*\)$#\1#p' \
-    | grep -v -- -lts- \
-    | sed 's/-rc/~rc/' | sort -V | tail -1 | sed 's/~rc/-rc/')" || die "could not list OGC tags"
-  [[ -n "$tag" ]] || die "could not resolve the latest non-LTS OGC tag"
-  echo "$tag"
-}
-
 # Resolve the web redirect instead of hitting api.github.com — unauthenticated
 # API calls get rate-limited (HTTP 403) on CI runners, which previously made
 # the proton pipeline collapse into garbage URLs ("" <tag> "").
@@ -92,10 +74,6 @@ latest_tag_ogc() {
 # only then to the release tag, so looking at a single hop is not enough.
 latest_tag() {
   local url tag
-  if [[ "$1" == ogc ]]; then
-    latest_tag_ogc
-    return
-  fi
   url="$(curl -fsSL --http1.1 -o /dev/null -w '%{url_effective}' \
     "https://github.com/$(tool_repo "$1")/releases/latest")" || die "could not resolve latest release"
   tag="${url##*/}"
@@ -106,7 +84,6 @@ latest_tag() {
 version_of_tag() {
   local tool="$1" tag="$2"
   case "$tool" in
-    ogc) echo "$tag" ;;
     nexus)
       [[ "$tag" == native-v* ]] && echo "${tag#native-v}" || die "unexpected nexus tag: $tag"
       ;;
@@ -117,7 +94,6 @@ version_of_tag() {
 asset_url() {
   local tool="$1" version="$2" tag="$3"
   case "$tool" in
-    ogc) echo "https://github.com/$(tool_repo "$tool")/archive/refs/tags/${tag}.tar.gz" ;;
     nexus) echo "https://github.com/$(tool_repo "$tool")/releases/download/${tag}/Nexus-x86_64.AppImage" ;;
     flake) die "flake has no assets" ;;
   esac
@@ -131,8 +107,7 @@ sri() {
 rewrite_pin() {
   local tool="$1" release="$2" hash="$3" file key tmp
   file="$(tool_file "$tool")"
-  key=ogcRelease
-  [[ "$tool" == ogc ]] || key=release
+  key=release
   # temp file + mv instead of `sed -i`: BSD and GNU sed disagree on -i syntax.
   tmp="${file}.tmp"
   sed -e "s|$key = \"[^\"]*\";|$key = \"$release\";|" \
@@ -234,13 +209,13 @@ apply_all() {
 }
 
 usage() {
-  die "usage: $0 check | apply | <ogc|nexus|flake> --check | --apply [tag]"
+  die "usage: $0 check | apply | <nexus|flake> --check | --apply [tag]"
 }
 
 case "${1:-}" in
   check) check_all ;;
   apply) apply_all ;;
-  ogc|nexus|flake)
+  nexus|flake)
     tool="$1"
     shift
     case "${1:-}" in
