@@ -119,6 +119,7 @@ case "$host" in
           --spec-draft-n-max 2 \
           --spec-draft-type-k q8_0 \
           --spec-draft-type-v q4_0 \
+          --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
         ;;
@@ -137,6 +138,7 @@ case "$host" in
           --cache-type-v q4_0 \
           --load-mode mmap \
           --cache-ram 2048 \
+          --reasoning-budget 65536 \
           --alias ornith-1.5 \
           --jinja
         ;;
