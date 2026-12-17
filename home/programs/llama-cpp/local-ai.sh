@@ -68,6 +68,7 @@ case "$host" in
           --spec-type draft-mtp \
           --spec-draft-type-k q8_0 \
           --spec-draft-type-v q4_0 \
+          --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
         ;;
@@ -86,6 +87,7 @@ case "$host" in
           --threads 8 \
           --ubatch-size 512 \
           --load-mode mmap \
+          --reasoning-budget 65536 \
           --alias ornith-1.5 \
           --jinja
         ;;
