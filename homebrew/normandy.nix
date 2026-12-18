@@ -25,6 +25,7 @@
     masApps = {
       WhatsApp = 310633997;
       Infuse = 1136220934;
+      "uBlock Origin Lite" = 6745342698;
     };
   };
 }
