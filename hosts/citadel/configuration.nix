@@ -50,7 +50,7 @@ in
 
   boot = {
     initrd.kernelModules = [ "amdgpu" ];
-    kernelPackages = pkgs.linuxPackages_testing;
+    kernelPackages = pkgs.linuxPackages_latest;
     kernelParams = [
       "transparent_hugepage=always"
       "amdgpu.dcfeaturemask=0x402"
