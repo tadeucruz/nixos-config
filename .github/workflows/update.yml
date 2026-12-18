@@ -3,7 +3,8 @@ name: Update dependencies
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 11 * * *"
+    # 09:00 UTC = 06:00 America/Sao_Paulo; machines auto-upgrade at 07:00 local
+    - cron: "0 9 * * *"
 
 env:
   TOKEN: ${{ secrets.ACTIONS_TOKEN_TADEU }}

@@ -27,12 +27,12 @@
     flake = "git+https://git.tadeucruz.com/tadeucruz/nixos-config.git?ref=main#${hostname}";
     operation = "boot";
     allowReboot = false;
-    dates = "04:30";
+    dates = "07:00";
     randomizedDelaySec = "1h";
     fixedRandomDelay = true;
   };
 
-  # Desktops may be in use at 04:30; the build must not fight a game for IO.
+  # Desktops may be in use at 07:00; the build must not fight a game for IO.
   #
   # Shared lock with the manual `rebuild` script. The lockfile lives in
   # world-writable /run/lock so the user-side script can open it too; a
