@@ -9,7 +9,7 @@
     brews = [ "displayplacer" ];
     casks = [
       "appcleaner"
-      "balenaetcher"
+      "etcher"
       "bitwarden"
       "crossover"
       "cryptomator"
