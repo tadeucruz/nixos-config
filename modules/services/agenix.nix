@@ -13,6 +13,12 @@
     mode = "0400";
   };
 
+  age.secrets.hf-token = {
+    file = ../../secrets/hf-token.age;
+    owner = username;
+    mode = "0400";
+  };
+
   # Full nix.conf mounted into Forgejo job containers; GitHub API is rate
   # limited without a token and the container's own config has none.
   age.secrets.forgejo-nix-conf = {

@@ -3,6 +3,7 @@ let
 in
 {
   "openrouter-token.age".publicKeys = [ key ];
+  "hf-token.age".publicKeys = [ key ];
   "cloudflared-token.age".publicKeys = [ key ];
   "forgejo-runner-token.age".publicKeys = [ key ];
   "forgejo-nix-conf.age".publicKeys = [ key ];

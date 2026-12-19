@@ -16,8 +16,7 @@
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../programs/ghostty.nix
-    ../programs/llama-cpp
-    ../programs/stable-diffusion-cpp.nix
+    ../ai.nix
     ../programs/return-to-steam.nix
     ../programs/pi
     ../gaming.nix

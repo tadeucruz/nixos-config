@@ -1,0 +1,8 @@
+{ ... }:
+{
+  imports = [
+    ./programs/llama-cpp
+    ./programs/stable-diffusion-cpp.nix
+    ./programs/huggingface-cli.nix
+  ];
+}

@@ -15,8 +15,7 @@
     ../programs/rebuild
     ../programs/tmux.nix
     ../programs/home-manager.nix
-    ../programs/llama-cpp
-    ../programs/stable-diffusion-cpp.nix
+    ../ai.nix
     ../development.nix
     ../programs/pi
     ../programs/neovim.nix
