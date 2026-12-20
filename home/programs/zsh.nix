@@ -41,8 +41,8 @@
       ll = "ls -alh";
       # Bare `tmux` always spawns a NEW session — it never reattaches on its own.
       ta = "tmux attach 2>/dev/null || tmux new-session";
-      # `rebuild` is a real binary now (programs/rebuild): it detects a
-      # build already running and follows it instead of starting another.
+      # `rebuild` is a real binary now (programs/rebuild): git pull -> switch
+      # -> clean; updates only happen when you run it.
     };
   };
 }
