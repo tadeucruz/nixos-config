@@ -59,6 +59,30 @@
           },
           "contextWindow": 262144,
           "maxTokens": 16384
+        },
+        {
+          "id": "inkling",
+          "name": "Inkling-2-Mini-Uncensored AD-IQ3_S (citadel, ROCm)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384
         }
       ]
     },
@@ -114,6 +138,30 @@
             "cacheWrite": 0
           },
           "contextWindow": 65536,
+          "maxTokens": 16384
+        },
+        {
+          "id": "inkling",
+          "name": "Inkling-2-Mini-Uncensored AD-IQ3_S (normandy, Metal)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "off",
+            "minimal": "low",
+            "low": "low",
+            "medium": "high",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 131072,
           "maxTokens": 16384
         }
       ]

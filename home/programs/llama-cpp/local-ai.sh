@@ -7,6 +7,7 @@ usage: local-ai [model]
 models:
   qwen4       Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
   ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel) / Ornith-1.5-9B (normandy)
+  inkling     Inkling-2-Mini-Uncensored MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
   artemis     gemma-4-E2B-it-Artemis (prothean)
 
 no model: qwen4
@@ -24,7 +25,7 @@ esac
 
 model="${1:-qwen4}"
 
-if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != artemis ]]; then
+if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != inkling && "$model" != artemis ]]; then
   usage >&2
   exit 1
 fi
@@ -91,6 +92,24 @@ case "$host" in
           --alias ornith-1.5 \
           --jinja
         ;;
+      inkling)
+        # 13.34 GB model + ~2 GB KV (only 4 of 24 layers are global, 20 are SWA
+        # 1024) + 0.64 mmproj stays under the 20 GB VRAM. No --spec-type:
+        # dspark needs a llama.cpp build from PR #32218, not in 1.1.1.
+        server \
+          -hf AtomicChat/Inkling-2-Mini-Uncensored-GGUF:AD-IQ3_S \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q8_0 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --reasoning-budget 65536 \
+          --alias inkling \
+          --jinja
+        ;;
     esac
     ;;
   normandy)
@@ -140,6 +159,25 @@ case "$host" in
           --cache-ram 2048 \
           --reasoning-budget 65536 \
           --alias ornith-1.5 \
+          --jinja
+        ;;
+      inkling)
+        # 13.34 GB + ~1 GB KV @ 128K (20 of 24 layers are SWA 1024, only 4
+        # global) fits the 18 GiB usable. --no-mmproj / --cache-ram 2048: same
+        # reasoning as qwen4 above.
+        server \
+          -hf AtomicChat/Inkling-2-Mini-Uncensored-GGUF:AD-IQ3_S \
+          --no-mmproj \
+          --n-gpu-layers 99 \
+          --ctx-size 131072 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q8_0 \
+          --load-mode mmap \
+          --cache-ram 2048 \
+          --reasoning-budget 65536 \
+          --alias inkling \
           --jinja
         ;;
     esac
