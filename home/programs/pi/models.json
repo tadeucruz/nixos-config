@@ -6,6 +6,9 @@
       "baseUrl": "http://citadel:9931/v1",
       "api": "openai-completions",
       "apiKey": "llama-cpp",
+      "compat": {
+        "maxTokensField": "max_tokens"
+      },
       "models": [
         {
           "id": "qwen4",
@@ -65,15 +68,17 @@
           "name": "Inkling-2-Mini-Uncensored AD-IQ3_S (citadel, ROCm)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
-            "minimal": "low",
+            "off": "none",
+            "minimal": "minimal",
             "low": "low",
-            "medium": "high",
+            "medium": "medium",
             "high": "high",
-            "xhigh": "xhigh"
+            "xhigh": "xhigh",
+            "max": "max"
           },
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "cost": {
             "input": 0,
@@ -91,6 +96,9 @@
       "baseUrl": "http://normandy:9931/v1",
       "api": "openai-completions",
       "apiKey": "llama-cpp",
+      "compat": {
+        "maxTokensField": "max_tokens"
+      },
       "models": [
         {
           "id": "qwen4",
@@ -145,12 +153,13 @@
           "name": "Inkling-2-Mini-Uncensored AD-IQ3_S (normandy, Metal)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
-            "minimal": "low",
+            "off": "none",
+            "minimal": "minimal",
             "low": "low",
-            "medium": "high",
+            "medium": "medium",
             "high": "high",
-            "xhigh": "xhigh"
+            "xhigh": "xhigh",
+            "max": "max"
           },
           "input": [
             "text"
@@ -171,6 +180,9 @@
       "baseUrl": "http://prothean:9931/v1",
       "api": "openai-completions",
       "apiKey": "llama-cpp",
+      "compat": {
+        "maxTokensField": "max_tokens"
+      },
       "models": [
         {
           "id": "artemis",
