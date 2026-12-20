@@ -32,12 +32,7 @@
             "cacheWrite": 0
           },
           "contextWindow": 262144,
-          "maxTokens": 16384,
-          "compat": {
-            "thinkingFormat": "openrouter",
-            "supportsStrictMode": true,
-            "sendSessionAffinityHeaders": true
-          }
+          "maxTokens": 16384
         },
         {
           "id": "ornith-1.5",
