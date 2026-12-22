@@ -122,7 +122,13 @@ in
       if [ ! -f "$image" ]; then
         cp ${debianImage} "$image"
       fi
-      ${pkgs.qemu}/bin/qemu-img resize "$image" 50G
+      state=$(${pkgs.libvirt}/bin/virsh domstate hermes 2>/dev/null || echo missing)
+      if [ "$state" = "running" ]; then
+        # running domain holds the qcow2 write lock; resize via libvirt instead
+        ${pkgs.libvirt}/bin/virsh blockresize hermes vda 50G
+      else
+        ${pkgs.qemu}/bin/qemu-img resize "$image" 50G
+      fi
       chmod 0644 "$image"
       chown qemu-libvirtd:qemu-libvirtd "$image"
       seed=/var/lib/libvirt/images/hermes-seed.iso
@@ -135,7 +141,7 @@ in
       ${pkgs.libvirt}/bin/virsh autostart hermes
       # autostart only fires on libvirtd boot; a domain defined while libvirtd
       # is already running stays shut off until started explicitly
-      if [ "$(${pkgs.libvirt}/bin/virsh domstate hermes 2>/dev/null || echo missing)" != "running" ]; then
+      if [ "$state" != "running" ]; then
         ${pkgs.libvirt}/bin/virsh start hermes
       fi
     '';
