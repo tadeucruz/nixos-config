@@ -27,7 +27,7 @@ let
     ${lib.concatMapStringsSep "\n" (k: "        - ${k}") sshKeys}
     runcmd:
       - apt-get update
-      - apt-get install -y git
+      - apt-get install -y git qemu-guest-agent
       - su - ${username} -c 'curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive'
   '';
 
