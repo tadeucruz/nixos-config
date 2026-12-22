@@ -26,7 +26,6 @@ let
       - apt-get update
       - apt-get install -y git qemu-guest-agent
       - systemctl enable --now qemu-guest-agent
-      - su - ${username} -c 'curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive'
   '';
 
   metaData = ''
