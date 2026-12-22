@@ -19,11 +19,13 @@ let
       - name: ${username}
         groups: [sudo]
         shell: /bin/bash
+        sudo: ["ALL=(ALL) NOPASSWD:ALL"]
         ssh_authorized_keys:
           - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB/cjwPFM4oVlrqYLY5LxeExIc/qPOH+AQzlPMeV+s9l
     runcmd:
       - apt-get update
-      - apt-get install -y git
+      - apt-get install -y git qemu-guest-agent
+      - systemctl enable --now qemu-guest-agent
       - su - ${username} -c 'curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive'
   '';
 
@@ -88,6 +90,10 @@ in
           <source bridge='br0'/>
           <model type='virtio'/>
         </interface>
+        <channel type='unix'>
+          <source mode='bind'/>
+          <target type='virtio' name='org.qemu.guest_agent.0'/>
+        </channel>
         <serial type='pty'>
           <target port='0'/>
         </serial>
