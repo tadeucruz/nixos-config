@@ -80,6 +80,12 @@ in
         <graphics type='vnc' port='-1' autoport='yes' listen='127.0.0.1'>
           <listen type='address' address='127.0.0.1'/>
         </graphics>
+        <serial type='pty'>
+          <target port='0'/>
+        </serial>
+        <console>
+          <target port='0'/>
+        </console>
         <video>
           <model type='virtio'/>
         </video>
