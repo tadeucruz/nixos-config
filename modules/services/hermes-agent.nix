@@ -135,9 +135,9 @@ in
       # no [ ! -f ] guard: rebuilding costs ~1s and a stale seed (e.g. wrong
       # volume label) would otherwise never self-heal
       seed=/var/lib/libvirt/images/hermes-seed.iso
-      # cloud-init NoCloud scans for the volume label CIDATA (uppercase);
-      # blkid matching is case-sensitive, a lowercase label = no datasource
-      ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V CIDATA -r -J \
+      # /etc/cloud-init/* are symlinks into /etc/static; without -f xorriso
+      # copies the symlink itself and cloud-init rejects the seed as invalid
+      ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -f -o "$seed" -V CIDATA -r -J \
         /etc/cloud-init/user-data /etc/cloud-init/meta-data /etc/cloud-init/network-config
       chown qemu-libvirtd:qemu-libvirtd "$seed"
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
