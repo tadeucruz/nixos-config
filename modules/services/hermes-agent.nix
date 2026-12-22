@@ -35,6 +35,19 @@ let
     instance-id: hermes-vm
     local-hostname: hermes
   '';
+
+  # NoCloud with no network-config leaves the NIC unconfigured on Debian
+  # (cloud-init writes ENI, no default DHCP); pin the MAC so the match is
+  # deterministic across re-define
+  networkConfig = ''
+    network:
+      version: 2
+      ethernets:
+        lan:
+          match:
+            macaddress: "52:54:00:12:34:56"
+          dhcp4: true
+  '';
 in
 {
   assertions = [
@@ -46,6 +59,7 @@ in
 
   environment.etc."cloud-init/hermes-user-data".text = userData;
   environment.etc."cloud-init/hermes-meta-data".text = metaData;
+  environment.etc."cloud-init/hermes-network-config".text = networkConfig;
 
   environment.etc."libvirt/qemu/hermes.xml".text = ''
     <domain type='kvm'>
@@ -74,6 +88,7 @@ in
           <readonly/>
         </disk>
         <interface type='bridge'>
+          <mac address='52:54:00:12:34:56'/>
           <source bridge='br0'/>
           <model type='virtio'/>
         </interface>
@@ -120,7 +135,7 @@ in
       # cloud-init NoCloud scans for the volume label CIDATA (uppercase);
       # blkid matching is case-sensitive, a lowercase label = no datasource
       ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V CIDATA -r -J \
-        /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data
+        /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data /etc/cloud-init/hermes-network-config
       chown qemu-libvirtd:qemu-libvirtd "$seed"
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
       ${pkgs.libvirt}/bin/virsh autostart hermes
