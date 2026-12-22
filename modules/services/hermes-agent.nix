@@ -57,9 +57,11 @@ in
     }
   ];
 
-  environment.etc."cloud-init/hermes-user-data".text = userData;
-  environment.etc."cloud-init/hermes-meta-data".text = metaData;
-  environment.etc."cloud-init/hermes-network-config".text = networkConfig;
+  # exact filenames are mandatory: NoCloud skips a seed missing user-data
+  # or meta-data entirely (any other name = invalid seed)
+  environment.etc."cloud-init/user-data".text = userData;
+  environment.etc."cloud-init/meta-data".text = metaData;
+  environment.etc."cloud-init/network-config".text = networkConfig;
 
   environment.etc."libvirt/qemu/hermes.xml".text = ''
     <domain type='kvm'>
@@ -135,7 +137,7 @@ in
       # cloud-init NoCloud scans for the volume label CIDATA (uppercase);
       # blkid matching is case-sensitive, a lowercase label = no datasource
       ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V CIDATA -r -J \
-        /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data /etc/cloud-init/hermes-network-config
+        /etc/cloud-init/user-data /etc/cloud-init/meta-data /etc/cloud-init/network-config
       chown qemu-libvirtd:qemu-libvirtd "$seed"
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
       ${pkgs.libvirt}/bin/virsh autostart hermes
