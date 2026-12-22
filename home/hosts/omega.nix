@@ -16,5 +16,10 @@
     ../programs/pi
   ];
 
+  # libvirt only reads the per-user file; /etc/libvirt/libvirt.conf is ignored
+  xdg.configFile."libvirt/libvirt.conf".text = ''
+    uri_default = "qemu:///system"
+  '';
+
   home.stateVersion = "26.11";
 }
