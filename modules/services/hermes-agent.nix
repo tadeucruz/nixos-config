@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  lib,
   username,
   ...
 }:
@@ -17,10 +16,6 @@ let
   userData = ''
     #cloud-config
     users:
-      # console debug access while the VM has no IP yet
-      - name: root
-        plain_text_passwd: 1q2w3e
-        lock_passwd: false
       - name: ${username}
         groups: [sudo]
         shell: /bin/bash
@@ -28,7 +23,7 @@ let
           - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB/cjwPFM4oVlrqYLY5LxeExIc/qPOH+AQzlPMeV+s9l
     runcmd:
       - apt-get update
-      - apt-get install -y git qemu-guest-agent
+      - apt-get install -y git
       - su - ${username} -c 'curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive'
   '';
 
@@ -58,8 +53,6 @@ in
     }
   ];
 
-  # exact filenames are mandatory: NoCloud skips a seed missing user-data
-  # or meta-data entirely (any other name = invalid seed)
   environment.etc."cloud-init/user-data".text = userData;
   environment.etc."cloud-init/meta-data".text = metaData;
   environment.etc."cloud-init/network-config".text = networkConfig;
@@ -95,9 +88,6 @@ in
           <source bridge='br0'/>
           <model type='virtio'/>
         </interface>
-        <graphics type='vnc' port='-1' autoport='yes' listen='127.0.0.1'>
-          <listen type='address' address='127.0.0.1'/>
-        </graphics>
         <serial type='pty'>
           <target port='0'/>
         </serial>
@@ -127,13 +117,8 @@ in
       if [ ! -f "$image" ]; then
         cp ${debianImage} "$image"
       fi
-      # nix store files are 0444 and cp preserves that; qemu opens the disk
-      # read-write, so the copy must be owner-writable (haos gets 0644 for
-      # free from its `xz > file` redirect)
       chmod 0644 "$image"
       chown qemu-libvirtd:qemu-libvirtd "$image"
-      # no [ ! -f ] guard: rebuilding costs ~1s and a stale seed (e.g. wrong
-      # volume label) would otherwise never self-heal
       seed=/var/lib/libvirt/images/hermes-seed.iso
       # /etc/cloud-init/* are symlinks into /etc/static; without -f xorriso
       # copies the symlink itself and cloud-init rejects the seed as invalid
