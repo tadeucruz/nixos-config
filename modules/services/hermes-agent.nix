@@ -20,6 +20,10 @@ let
   userData = ''
     #cloud-config
     users:
+      # console debug access while the VM has no IP yet
+      - name: root
+        plain_text_passwd: 1q2w3e
+        lock_passwd: false
       - name: ${username}
         groups: [sudo]
         shell: /bin/bash
