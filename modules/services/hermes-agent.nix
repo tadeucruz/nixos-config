@@ -122,6 +122,7 @@ in
       if [ ! -f "$image" ]; then
         cp ${debianImage} "$image"
       fi
+      ${pkgs.qemu}/bin/qemu-img resize "$image" 50G
       chmod 0644 "$image"
       chown qemu-libvirtd:qemu-libvirtd "$image"
       seed=/var/lib/libvirt/images/hermes-seed.iso
