@@ -14,9 +14,6 @@ let
     sha512 = "95353a3ba8480eb3560ccbb6cff82738d9d0fb066cc30fff9ce8d6978468f8cb82d5b935b8f150d3f481f33dba62be6b2236e7a79111e33569762269867a2e42";
   };
 
-  # Same keys that grant SSH access to omega (modules/users/ssh-keys.nix).
-  sshKeys = config.users.users.${username}.openssh.authorizedKeys.keys;
-
   userData = ''
     #cloud-config
     users:
@@ -28,7 +25,7 @@ let
         groups: [sudo]
         shell: /bin/bash
         ssh_authorized_keys:
-    ${lib.concatMapStringsSep "\n" (k: "        - ${k}") sshKeys}
+          - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB/cjwPFM4oVlrqYLY5LxeExIc/qPOH+AQzlPMeV+s9l
     runcmd:
       - apt-get update
       - apt-get install -y git qemu-guest-agent
