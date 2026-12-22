@@ -108,12 +108,14 @@ in
       # free from its `xz > file` redirect)
       chmod 0644 "$image"
       chown qemu-libvirtd:qemu-libvirtd "$image"
+      # no [ ! -f ] guard: rebuilding costs ~1s and a stale seed (e.g. wrong
+      # volume label) would otherwise never self-heal
       seed=/var/lib/libvirt/images/hermes-seed.iso
-      if [ ! -f "$seed" ]; then
-        ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V cidata -r -J \
-          /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data
-        chown qemu-libvirtd:qemu-libvirtd "$seed"
-      fi
+      # cloud-init NoCloud scans for the volume label CIDATA (uppercase);
+      # blkid matching is case-sensitive, a lowercase label = no datasource
+      ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V CIDATA -r -J \
+        /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data
+      chown qemu-libvirtd:qemu-libvirtd "$seed"
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
       ${pkgs.libvirt}/bin/virsh autostart hermes
       # autostart only fires on libvirtd boot; a domain defined while libvirtd
