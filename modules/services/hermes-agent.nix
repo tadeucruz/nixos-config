@@ -112,6 +112,11 @@ in
       fi
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
       ${pkgs.libvirt}/bin/virsh autostart hermes
+      # autostart only fires on libvirtd boot; a domain defined while libvirtd
+      # is already running stays shut off until started explicitly
+      if [ "$(${pkgs.libvirt}/bin/virsh domstate hermes 2>/dev/null || echo missing)" != "running" ]; then
+        ${pkgs.libvirt}/bin/virsh start hermes
+      fi
     '';
   };
 }
