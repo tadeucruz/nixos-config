@@ -102,8 +102,12 @@ in
       image=/var/lib/libvirt/images/hermes.qcow2
       if [ ! -f "$image" ]; then
         cp ${debianImage} "$image"
-        chown qemu-libvirtd:qemu-libvirtd "$image"
       fi
+      # nix store files are 0444 and cp preserves that; qemu opens the disk
+      # read-write, so the copy must be owner-writable (haos gets 0644 for
+      # free from its `xz > file` redirect)
+      chmod 0644 "$image"
+      chown qemu-libvirtd:qemu-libvirtd "$image"
       seed=/var/lib/libvirt/images/hermes-seed.iso
       if [ ! -f "$seed" ]; then
         ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V cidata -r -J \
