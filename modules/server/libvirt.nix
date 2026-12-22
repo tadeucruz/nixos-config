@@ -17,4 +17,9 @@
   };
 
   users.users.${username}.extraGroups = [ "libvirtd" ];
+
+  # make plain `virsh` talk to the system daemon (not qemu:///session)
+  environment.etc."libvirt/libvirt.conf".text = ''
+    uri_default = "qemu:///system"
+  '';
 }
