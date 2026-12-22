@@ -1,0 +1,117 @@
+{
+  config,
+  pkgs,
+  lib,
+  username,
+  ...
+}:
+let
+  # Debian stable (trixie) generic cloud image, provisioned on first boot via
+  # a NoCloud seed ISO. Hermes Agent installs natively inside the VM (official
+  # install script) so the agent's shell access is isolated from omega.
+  debianImage = pkgs.fetchurl {
+    url = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2";
+    sha512 = "95353a3ba8480eb3560ccbb6cff82738d9d0fb066cc30fff9ce8d6978468f8cb82d5b935b8f150d3f481f33dba62be6b2236e7a79111e33569762269867a2e42";
+  };
+
+  # Same keys that grant SSH access to omega (modules/users/ssh-keys.nix).
+  sshKeys = config.users.users.${username}.openssh.authorizedKeys.keys;
+
+  userData = ''
+    #cloud-config
+    users:
+      - name: ${username}
+        groups: [sudo]
+        shell: /bin/bash
+        ssh_authorized_keys:
+    ${lib.concatMapStringsSep "\n" (k: "        - ${k}") sshKeys}
+    runcmd:
+      - apt-get update
+      - apt-get install -y git
+      - su - ${username} -c 'curl -fsSL https://hermesagent.com/install.sh | bash -s -- --non-interactive'
+  '';
+
+  metaData = ''
+    instance-id: hermes-vm
+    local-hostname: hermes
+  '';
+in
+{
+  assertions = [
+    {
+      assertion = config.virtualisation.libvirtd.enable;
+      message = "modules/services/hermes-agent.nix requires modules/server/libvirt.nix (virtualisation.libvirtd.enable)";
+    }
+  ];
+
+  environment.etc."cloud-init/hermes-user-data".text = userData;
+  environment.etc."cloud-init/hermes-meta-data".text = metaData;
+
+  environment.etc."libvirt/qemu/hermes.xml".text = ''
+    <domain type='kvm'>
+      <name>hermes</name>
+      <uuid>89910c88-59c2-4008-bde7-f74e5caf3ee8</uuid>
+      <memory unit='GiB'>4</memory>
+      <vcpu>2</vcpu>
+      <os firmware='efi'>
+        <type arch='x86_64'>hvm</type>
+      </os>
+      <features>
+        <acpi/>
+        <apic/>
+      </features>
+      <devices>
+        <disk type='file' device='disk'>
+          <driver name='qemu' type='qcow2'/>
+          <source file='/var/lib/libvirt/images/hermes.qcow2'/>
+          <target dev='vda' bus='virtio'/>
+          <boot order='1'/>
+        </disk>
+        <disk type='file' device='cdrom'>
+          <driver name='qemu' type='raw'/>
+          <source file='/var/lib/libvirt/images/hermes-seed.iso'/>
+          <target dev='sdb' bus='sata'/>
+          <readonly/>
+        </disk>
+        <interface type='bridge'>
+          <source bridge='br0'/>
+          <model type='virtio'/>
+        </interface>
+        <graphics type='vnc' port='-1' autoport='yes' listen='127.0.0.1'>
+          <listen type='address' address='127.0.0.1'/>
+        </graphics>
+        <video>
+          <model type='virtio'/>
+        </video>
+      </devices>
+    </domain>
+  '';
+
+  systemd.services.hermes-vm = {
+    description = "Set up hermes VM image, cloud-init seed, and libvirt domain";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "libvirtd.service" ];
+    requires = [ "libvirtd.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      set -eu
+      mkdir -p /var/lib/libvirt/images
+      image=/var/lib/libvirt/images/hermes.qcow2
+      if [ ! -f "$image" ]; then
+        cp ${debianImage} "$image"
+        chown qemu-libvirtd:qemu-libvirtd "$image"
+      fi
+      seed=/var/lib/libvirt/images/hermes-seed.iso
+      if [ ! -f "$seed" ]; then
+        ${pkgs.xorriso}/bin/xorriso -as mkisofs -quiet -o "$seed" -V cidata -r -J \
+          /etc/cloud-init/hermes-user-data /etc/cloud-init/hermes-meta-data
+        chown qemu-libvirtd:qemu-libvirtd "$seed"
+      fi
+      ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
+      ${pkgs.libvirt}/bin/virsh autostart hermes
+    '';
+  };
+}
