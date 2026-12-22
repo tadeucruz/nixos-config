@@ -11,3 +11,6 @@ keys.txt
 identity
 *.agekey
 age-pq.key
+
+# macOS folder metadata
+.DS_Store
