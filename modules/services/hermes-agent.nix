@@ -63,7 +63,7 @@ in
       <name>hermes</name>
       <uuid>89910c88-59c2-4008-bde7-f74e5caf3ee8</uuid>
       <memory unit='GiB'>4</memory>
-      <vcpu>2</vcpu>
+      <vcpu>4</vcpu>
       <cpu mode='host-passthrough'/>
       <os firmware='efi'>
         <type arch='x86_64'>hvm</type>
