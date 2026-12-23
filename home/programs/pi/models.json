@@ -15,15 +15,17 @@
           "name": "Qwen4-35B-A3B IQ2_XS (citadel, ROCm)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
-            "minimal": "low",
+            "off": "none",
+            "minimal": null,
             "low": "low",
-            "medium": "low",
+            "medium": null,
             "high": "high",
-            "xhigh": "xhigh"
+            "xhigh": "xhigh",
+            "max": null
           },
           "input": [
-            "text"
+            "text",
+            "image"
           ],
           "cost": {
             "input": 0,
@@ -126,12 +128,13 @@
           "name": "Qwen4-35B-A3B IQ2_XS (normandy, Metal)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": "off",
-            "minimal": "low",
+            "off": "none",
+            "minimal": null,
             "low": "low",
-            "medium": "low",
+            "medium": null,
             "high": "high",
-            "xhigh": "xhigh"
+            "xhigh": "xhigh",
+            "max": null
           },
           "input": [
             "text"
