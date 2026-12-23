@@ -114,9 +114,12 @@ case "$host" in
       meta-muse-glimmer)
         # Dense 30B, only 2 KV heads: KV ~5.2 KB/token (13 full-attention layers,
         # 39 SWA capped at 2048), so 262144 ctx costs ~1.3 GB. UD-Q4_K_XL
-        # (14.6 GB) + mmproj Q4_K_M (~1.6 GB) + KV fits the 20 GB VRAM.
+        # (14.6 GB) + KV fits the 20 GB VRAM. --no-mmproj: nixpkgs llama.cpp is
+        # 1.1.1 and its mtmd doesn't know the muse-glimmer-1.5 projector yet
+        # (PR #35153, merged 2026-12-18); drop this flag once nixpkgs catches up.
         server \
           -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL \
+          --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \

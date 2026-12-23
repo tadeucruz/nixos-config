@@ -100,8 +100,7 @@
             "max": null
           },
           "input": [
-            "text",
-            "image"
+            "text"
           ],
           "cost": {
             "input": 0,
