@@ -9,6 +9,7 @@ models:
   ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel) / Ornith-1.5-9B (normandy)
   inkling     Inkling-2-Mini-Uncensored MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
   artemis     gemma-4-E2B-it-Artemis (prothean)
+  claude-glimmer Muse-Glimmer-1.5-30B dense (citadel, needs llama.cpp PR #35153+)
 
 no model: qwen4
 EOF
@@ -25,7 +26,7 @@ esac
 
 model="${1:-qwen4}"
 
-if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != inkling && "$model" != artemis ]]; then
+if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != inkling && "$model" != artemis && "$model" != claude-glimmer ]]; then
   usage >&2
   exit 1
 fi
@@ -108,6 +109,25 @@ case "$host" in
           --load-mode mmap \
           --reasoning-budget 65536 \
           --alias inkling \
+          --jinja
+        ;;
+      claude-glimmer)
+        # Dense 30B, only 2 KV heads: KV ~5.2 KB/token (13 full-attention layers,
+        # 39 SWA capped at 2048), so 262144 ctx costs ~1.3 GB. UD-Q4_K_XL
+        # (14.6 GB) + mmproj Q4_K_M (~1.6 GB) + KV fits the 20 GB VRAM.
+        server \
+          -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --reasoning-budget 65536 \
+          --alias claude-glimmer \
           --jinja
         ;;
     esac
