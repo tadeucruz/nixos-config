@@ -6,6 +6,24 @@ requirements across hosts.
 EAC v2 requires 8 cumulative system features. This file tracks which are
 enabled, which are skipped, and why.
 
+> **ℹ️ 2026-12-23 — no local progress; upstream still open, community workarounds appeared.**
+> Score still **4/8**. #549372 is still open (last activity 2026-11-07, sub-PR list
+> unchanged: #545457, #549373, #571141, #571142, #571170, #571181) and nothing yet
+> wires autopen + a signed kernel image + lockdown into a bootable NixOS config.
+> `kmodigest` 0.1.0 → 0.2.0 merged 2026-12-18 (#603475, backported to 26.11 as
+> #604431) — but this repo's pin (`23bf3288`, lastModified 2026-12-16) still
+> predates it, so 0.2.0 is not in the tree yet; even then it alone does not unblock
+> #6. #578004 (`kernelModuleInstallHook`) is still open (updated 2026-11-30,
+> merge-conflict label). Locally, the OGC out-of-tree module was removed
+> 2026-12-17 (`3d4be8d`) — one less unsigned module, not an EAC advance. Epic side:
+> no evidence NixOS joined the well-known list. New since 2026-12-12: community
+> vendor-kernel specialisations that boot a Canonical/Fedora/Bazzite/CachyOS-signed
+> kernel + modules + shim/GRUB under a NixOS userspace (see References). None
+> adopted or verified here; `eacnix` is archived read-only. Open question: #7 is
+> set via sysctl only (`modules/boot/eac-kexec.nix`); community guides claim EAC
+> attests the measured `/proc/cmdline` (`sysctl.kernel.kexec_load_disabled=1`),
+> not the runtime sysctl — verify before counting #7 as EAC-verified.
+>
 > **ℹ️ 2026-12-12 — upstream #549372 landed: all sub-PRs merged.**
 > `autopen` (#545457), `mkSignedPackages` (#549373), the kernel builder
 > cleanups (#571141/#571142), image rebuild from vmlinux (#571170) and — key
@@ -56,7 +74,7 @@ enabled, which are skipped, and why.
 | 4 | Measured boot | ⚠️ Partial (verified) | Verified 2026-10-17 on all Linux hosts: firmware event log `/sys/kernel/security/tpm0/binary_bios_measurements` exists, and PCRs 0–7 (plus 9/10/12) are populated. `bootctl status` still reports `Secure Boot: disabled`, `Measured UKI: no`, `Measured OS: no`, so it is not counted as a full requirement. |
 | 5 | IOMMU | ✅ Enabled | `iommu=on` via `modules/boot/eac-iommu.nix` (all Linux hosts). The old `amd_iommu=on` was invalid; `iommu=on` is the correct parameter. **citadel/legion:** Jovian's SteamOS cmdline config injected `amd_iommu=off`, which overrides `iommu=on`; `jovian.steamos.useSteamOSConfig` is now `false` in `modules/jovian.nix` (only `earlyoom` is enabled, plus SD automount on legion), so the flag is gone without duplicating Deck-tuned parameters. Validated 2026-10-17 (`/sys/kernel/iommu_groups` non-empty). |
 | 6 | Kernel lockdown integrity | ❌ Not usable out of the box | Two attempts, both hang before journald. **2026-10-31:** `lockdown=integrity` (commit `e08a27e`) on citadel/legion/prothean with the stock image — all modules rejected (kmodigest certs not embedded). **2026-11-08:** on `legion`, image rebuilt with `linuxPackages.rebuildImage` so `scripts/insert-sys-cert` embeds the certs. Verified offline on the built bzImage: `system_extra_cert_used = 1,940,120 B` (≈7,473 certs), `system_certificate_list_size` patched to match, `module_cert_size = 0` — so the certs are present and loaded into `.builtin_trusted_keys`. Still hangs before journald with `lockdown=integrity`. Verbose boot entries (plymouth off, `ignore_loglevel`, `loglevel=7`, `systemd.log_level=debug`) were prepared but the attempt was abandoned as not ready. **Do not retry locally**; the hang cause is unexplained. Upstream has since merged the pieces (deterministic `kmodigest` signing, #571181, is in this pin with `MODULE_SIG`/`SECURITY_LOCKDOWN_LSM` = yes), but the NixOS-level integration in [#549372](https://github.com/NixOS/nixpkgs/issues/549372) has not landed — retry once it does. |
-| 7 | Kexec disabled | ✅ Enabled | `boot.kernel.sysctl."kernel.kexec_load_disabled" = 1` in `modules/boot/eac-kexec.nix` (all Linux hosts). Uses the sysctl instead of the `kexec_load_disabled=1` kernel param: applies without reboot and avoids the "unknown parameter" issue. Validated 2026-10-17. |
+| 7 | Kexec disabled | ✅ Enabled (sysctl only) | `boot.kernel.sysctl."kernel.kexec_load_disabled" = 1` in `modules/boot/eac-kexec.nix` (all Linux hosts). Uses the sysctl instead of the `kexec_load_disabled=1` kernel param: applies without reboot and avoids the "unknown parameter" issue. Validated 2026-10-17. **Unverified for EAC attestation:** community guides claim EAC checks the measured `/proc/cmdline` (`sysctl.kernel.kexec_load_disabled=1`), not the runtime sysctl — see 2026-12-23 note. |
 | 8 | BPF LSM | ✅ Enabled | nixpkgs (unstable and 26.05) sets `security.lsm = [ "landlock" "yama" "bpf" ]`, emitted as `lsm=landlock,yama,bpf`. No repo change needed (`boot.kernelModules = [ "bpf" ]` is unnecessary — BPF LSM is built-in). Validated 2026-10-17: `/sys/kernel/security/lsm` contains `bpf` on all Linux hosts. |
 
 **Score: 4 / 8 enabled** (#2, #5, #7 and #8 active as of 2026-10-17; #4 is active but partial, so not counted). #6 was enabled on 2026-10-31 and reverted the same day; a second attempt with a certificate-embedded image on 2026-11-08 (see below) also hung and was removed — it is not counted.
@@ -198,6 +216,14 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
      `SECURITY_LOCKDOWN_LSM = no` (until 26.11).
    - `normandy`: N/A (macOS).
 5. Re-verify measured boot (#4) once Secure Boot is on.
+6. Decide on a vendor-kernel specialisation (Canonical `nixos-fortnite-eac`,
+   Fedora/Bazzite `eacnix` fork, or CachyOS) for one gaming host, or keep waiting
+   for #549372. Vendor-kernel path satisfies #1/#3/#6 via a trusted CA without a
+   NixOS key; it is a boot-chain decision (Secure Boot, MOK cleanup, ESP layout),
+   not a userspace one. Docs-only until decided — no host selected.
+7. Verify #7's cmdline question (sysctl vs `sysctl.kernel.kexec_load_disabled=1`
+   in `boot.kernelParams`) and whether `iommu.passthrough=0` is required beyond
+   `iommu=on`.
 
 ## References
 
@@ -208,6 +234,9 @@ Reverted commit `ba69f4b` on all hosts, keeping this file for tracking.
   - Discourse: [EAC Linux v2 requirements vs boot security work](https://discourse.nixos.org/t/eac-linux-v2-requirements-vs-boot-security-work-in-549372/80560)
   - Discourse: [Hanging on boot after update (unstable)](https://discourse.nixos.org/t/hanging-on-boot-after-update-unstable-nixpkgs-last-week/80907) — boot regressions reported around the #571181 signing change; per the maintainers, signing is opt-in, not a default.
 - [CachyOS EAC kernel](https://wiki.cachyos.org/configuration/easy_anti_cheat/) — distro with an EAC-specific signed kernel; its CA is not on Epic's public well-known list, so end-to-end status is unverified.
+- [CaleroAM/nixos-fortnite-eac](https://github.com/CaleroAM/nixos-fortnite-eac) — Canonical-signed Ubuntu kernel/modules + Microsoft/Canonical shim/GRUB as a NixOS specialisation. Claims verified live matches (NixOS 26.05, NVIDIA 3050 Ti, `easyanticheat_eos` 0.1.7, code 301); unverified here. Local `db`/MOK keys must be removed (EAC error 206).
+- [samos667/eacnix](https://github.com/samos667/eacnix) — Fedora/Bazzite-signed kernel via Microsoft shim + GRUB, specialisation mode. **Archived read-only**; fork + pin a reviewed rev if used. See [Running EAC Linux v2 on NixOS with Secure Boot](https://www.virgola.dev/posts/202612-nixos-eac-v2/) (2026-12-06) for the dual-path Lanzaboote + eacnix guide (also flags the #7 cmdline question above).
+- [nonetrix/nix-cachyos-kernel-eac](https://github.com/nonetrix/nix-cachyos-kernel-eac) — separate boot entry on the prebuilt CachyOS EAC-signed kernel; claims working 2026-12-02 on one machine. Unverified here.
 - [EAC Linux v2 brings Fortnite to Linux in beta (2026-12-02)](https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta)
 - [Fortnite on Linux — support page / EAC setup steps](https://www.epicgames.com/help/c-34254770/c-33726977/linux-a22610900)
 
