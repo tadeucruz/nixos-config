@@ -7,8 +7,5 @@
     };
   };
 
-  # enableAllFirmware puxa facetimehd-calibration (webcam de Mac), que arrasta
-  # unar -> gnustep-base e quebra o build no nixpkgs unstable. Só redistribuíveis,
-  # que também liga o updateMicrocode nos hardware-configuration.nix.
   hardware.enableRedistributableFirmware = true;
 }
