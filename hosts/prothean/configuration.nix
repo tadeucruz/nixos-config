@@ -48,6 +48,9 @@
   boot = {
     extraModulePackages = [ config.boot.kernelPackages.acpi_call ];
     kernelModules = [ "acpi_call" ];
+    # firmware ejecta o audio HDMI da dGPU (01:00.1) por ACPI e o snd_card_free trava
+    # em D state; sem acpiphp o card nao some.
+    kernelParams = [ "acpiphp.disable=1" ];
     loader = {
       efi.canTouchEfiVariables = true;
       systemd-boot.enable = true;
