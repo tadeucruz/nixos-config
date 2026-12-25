@@ -7,8 +7,8 @@
     };
   };
 
-  # All firmware blobs, including non-redistributable ones (implies
-  # enableRedistributableFirmware, which also drives updateMicrocode in the
-  # generated hardware-configuration.nix).
-  hardware.enableAllFirmware = true;
+  # enableAllFirmware puxa facetimehd-calibration (webcam de Mac), que arrasta
+  # unar -> gnustep-base e quebra o build no nixpkgs unstable. Só redistribuíveis,
+  # que também liga o updateMicrocode nos hardware-configuration.nix.
+  hardware.enableRedistributableFirmware = true;
 }
