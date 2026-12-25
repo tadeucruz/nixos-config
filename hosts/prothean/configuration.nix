@@ -48,8 +48,8 @@
   boot = {
     extraModulePackages = [ config.boot.kernelPackages.acpi_call ];
     kernelModules = [ "acpi_call" ];
-    # firmware ejecta o audio HDMI da dGPU (01:00.1) por ACPI e o snd_card_free trava
-    # em D state; sem acpiphp o card nao some.
+    # Firmware ACPI-ejects the dGPU HDMI audio (01:00.1) and snd_card_free hangs in
+    # D state; without acpiphp the card never disappears.
     kernelParams = [ "acpiphp.disable=1" ];
     loader = {
       efi.canTouchEfiVariables = true;
