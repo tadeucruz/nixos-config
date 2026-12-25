@@ -37,7 +37,6 @@
     ../../modules/server/watchdog.nix
     ../../modules/services/haos.nix
     ../../modules/services/hermes-agent.nix
-    ../../modules/services/open-webui.nix
     ../../modules/services/forgejo.nix
     ../../modules/services/forgejo-runner.nix
     ../../modules/btrfs-tuning.nix
