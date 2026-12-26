@@ -6,10 +6,12 @@ usage: local-ai [model]
 
 models:
   qwen4       Qwen4-35B-A3B MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
+  qwen4-uncensored dealignai Qwen4-35B-A3B uncensored (citadel only)
   ornith-1.5  Ornith-1.5-35B-A3B MoE (citadel) / Ornith-1.5-9B (normandy)
   inkling     Inkling-2-Mini-Uncensored MoE (citadel + normandy, needs llama.cpp >= 1.1.1)
   artemis     gemma-4-E2B-it-Artemis (prothean)
   meta-muse-glimmer Muse-Glimmer-1.5-30B dense (citadel, needs llama.cpp PR #35153+)
+  meta-muse-glimmer-uncensored AtomicChat Muse-Glimmer-1.5-30B uncensored (citadel only)
 
 no model: qwen4
 EOF
@@ -26,7 +28,7 @@ esac
 
 model="${1:-qwen4}"
 
-if [[ "$model" != qwen4 && "$model" != ornith-1.5 && "$model" != inkling && "$model" != artemis && "$model" != meta-muse-glimmer ]]; then
+if [[ "$model" != qwen4 && "$model" != qwen4-uncensored && "$model" != ornith-1.5 && "$model" != inkling && "$model" != artemis && "$model" != meta-muse-glimmer && "$model" != meta-muse-glimmer-uncensored ]]; then
   usage >&2
   exit 1
 fi
@@ -55,6 +57,32 @@ case "$host" in
         # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
         server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --n-cpu-moe 10 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --lazy-mode on \
+          -ot per_layer_token_embd=CPU \
+          --spec-type draft-mtp \
+          --spec-draft-type-k q8_0 \
+          --spec-draft-type-v q4_0 \
+          --reasoning-budget 65536 \
+          --alias qwen4 \
+          --jinja
+        ;;
+      qwen4-uncensored)
+        # ponytail: mirrors qwen4 (unmeasured on the 7900 XT); draft-mtp
+        # auto-downloads the repo's mtp-* companion. IQ2_XXS is a coarser
+        # quant than UD-IQ2_XS — re-tune ctx/--n-cpu-moe if VRAM is tight.
+        server \
+          # Generic alias (not qwen4-uncensored): clients call /v1/models/qwen4.
+          -hf dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF:IQ2_XXS \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \
@@ -119,6 +147,26 @@ case "$host" in
         # (PR #35153, merged 2026-12-18); drop this flag once nixpkgs catches up.
         server \
           -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL \
+          --no-mmproj \
+          --n-gpu-layers 99 \
+          --ctx-size 524288 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --reasoning-budget 65536 \
+          --alias meta-muse-glimmer \
+          --jinja
+        ;;
+      meta-muse-glimmer-uncensored)
+        # ponytail: mirrors meta-muse-glimmer (unmeasured); IQ4_XS 15.2 GB
+        # vs UD-Q4_K_XL 14.6 GB, so the same ctx/KV budget should fit.
+        server \
+          # Generic alias (not -uncensored): clients call /v1/models/meta-muse-glimmer.
+          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS \
           --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 524288 \
