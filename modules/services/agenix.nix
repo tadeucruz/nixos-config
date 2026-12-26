@@ -13,6 +13,12 @@
     mode = "0400";
   };
 
+  age.secrets.llama-api-key = {
+    file = ../../secrets/llama-api-key.age;
+    owner = username;
+    mode = "0400";
+  };
+
   age.secrets.hf-token = {
     file = ../../secrets/hf-token.age;
     owner = username;

@@ -42,11 +42,13 @@ if pkill -x llama-server 2>/dev/null; then
 fi
 
 # systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.
+# One --api-key-file for every profile: the key lives only in the agenix file,
+# never in argv or env (LLAMA_API_KEY would leak via ps on every launch).
 server() {
   if command -v systemd-inhibit >/dev/null; then
-    exec systemd-inhibit --what=sleep --why='llama-server running' llama-server "$@"
+    exec systemd-inhibit --what=sleep --why='llama-server running' llama-server --api-key-file /run/agenix/llama-api-key "$@"
   fi
-  exec llama-server "$@"
+  exec llama-server --api-key-file /run/agenix/llama-api-key "$@"
 }
 
 case "$host" in

@@ -5,7 +5,7 @@
       "name": "Citadel",
       "baseUrl": "http://citadel:9931/v1",
       "api": "openai-completions",
-      "apiKey": "llama-cpp",
+      "apiKey": "$LLAMA_API_KEY",
       "compat": {
         "maxTokensField": "max_tokens"
       },
@@ -117,7 +117,7 @@
       "name": "Normandy",
       "baseUrl": "http://normandy:9931/v1",
       "api": "openai-completions",
-      "apiKey": "llama-cpp",
+      "apiKey": "$LLAMA_API_KEY",
       "compat": {
         "maxTokensField": "max_tokens"
       },
@@ -202,7 +202,7 @@
       "name": "Prothean",
       "baseUrl": "http://prothean:9931/v1",
       "api": "openai-completions",
-      "apiKey": "llama-cpp",
+      "apiKey": "$LLAMA_API_KEY",
       "compat": {
         "maxTokensField": "max_tokens"
       },

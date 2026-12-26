@@ -87,6 +87,7 @@ agenix -e <file>.age   # paste the value, save, quit
 | File | Runtime path | Notes |
 | --- | --- | --- |
 | `openrouter-token.age` | `/run/agenix/openrouter-token` | OpenRouter key; read at runtime by opencode via `settings.apiKey = "{file:...}"` |
+| `llama-api-key.age` | `/run/agenix/llama-api-key` | Shared llama-server `--api-key-file`; pi reads it via `environment.LLAMA_API_KEY.file` (`$LLAMA_API_KEY` in `models.json`) |
 | `cloudflared-token.age` | `/run/agenix/cloudflared-token` | must contain `TUNNEL_TOKEN=...` |
 | `forgejo-runner-token.age` | `/run/agenix/forgejo-runner-token` | raw runner token (no `TOKEN=` prefix); `uuid` lives in `modules/services/forgejo-runner.nix` |
 | `forgejo-nix-conf.age` | `/run/agenix/forgejo-nix-conf` | full `nix.conf` mounted into job containers (experimental features + GitHub `access-tokens`) |

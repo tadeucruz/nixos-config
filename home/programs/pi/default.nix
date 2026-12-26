@@ -33,6 +33,7 @@
     };
 
     environment.OPENROUTER_API_KEY.file = "/run/agenix/openrouter-token";
+    environment.LLAMA_API_KEY.file = "/run/agenix/llama-api-key";
   };
 
   # pi never writes models.json, so a store symlink keeps it in sync on every
