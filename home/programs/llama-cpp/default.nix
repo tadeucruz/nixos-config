@@ -1,9 +1,9 @@
 # llama.cpp — LLM runner (on-demand: `llama-server`; no auto-start service).
 # GPU backend per host via `llama-cpp.gpu`: rocm (AMD/citadel), cuda (Nvidia/prothean),
 # metal (default — darwin uses Metal automatically, Linux falls back to CPU).
-# LLAMA_ARG_HOST/PORT make the server listen on 0.0.0.0:9931 so tailnet peers
-# reach it; the firewall already trusts tailscale0 (modules/services/tailscale.nix),
-# so LAN/external stay blocked.
+# LLAMA_ARG_HOST/PORT make the server listen on 0.0.0.0:9931. Tailnet peers
+# reach it via trusted tailscale0; citadel also opens 9931 on the LAN for
+# cloudflared (omega) — guarded by --api-key-file.
 #
 # `local-ai` (bash in ./local-ai.sh: plain nix string escaping made the inline
 # version unreadable) runs the qwen4 profile tuned per host (citadel, normandy);

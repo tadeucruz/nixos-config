@@ -100,6 +100,10 @@ in
 
   networking.hostName = hostname;
 
+  # cloudflared (omega) reaches llama-server via the LAN IP, not the tailnet;
+  # --api-key-file guards 9931, so LAN exposure is safe.
+  networking.firewall.interfaces.enp10s0.allowedTCPPorts = [ 9931 ];
+
   powerManagement.cpuFreqGovernor = "performance";
 
   services = {
