@@ -80,8 +80,8 @@ case "$host" in
         # ponytail: mirrors qwen4 (unmeasured on the 7900 XT); draft-mtp
         # auto-downloads the repo's mtp-* companion. IQ2_XXS is a coarser
         # quant than UD-IQ2_XS — re-tune ctx/--n-cpu-moe if VRAM is tight.
+        # Generic alias (not qwen4-uncensored): clients call /v1/models/qwen4.
         server \
-          # Generic alias (not qwen4-uncensored): clients call /v1/models/qwen4.
           -hf dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF:IQ2_XXS \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
@@ -164,8 +164,8 @@ case "$host" in
       meta-muse-glimmer-uncensored)
         # ponytail: mirrors meta-muse-glimmer (unmeasured); IQ4_XS 15.2 GB
         # vs UD-Q4_K_XL 14.6 GB, so the same ctx/KV budget should fit.
+        # Generic alias (not -uncensored): clients call /v1/models/meta-muse-glimmer.
         server \
-          # Generic alias (not -uncensored): clients call /v1/models/meta-muse-glimmer.
           -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS \
           --no-mmproj \
           --n-gpu-layers 99 \
