@@ -107,7 +107,8 @@ if [[ "$model" == qwen4-litert ]]; then
       qwen4-35b-a3b-q3.litertlm \
       qwen4-q3
   fi
-  # serve has no --max-num-tokens flag; per-model settings come from config.json.
+  # serve has no --max-num-tokens flag; config.json's max_num_tokens caps the
+  # KV cache (the context window), per model.
   config="${XDG_STATE_HOME:-$HOME/.local/state}/local-ai/litert-config.json"
   mkdir -p "$(dirname "$config")"
   cat >"$config" <<'EOF'
