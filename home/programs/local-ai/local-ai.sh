@@ -97,11 +97,11 @@ if [[ "$model" == qwen4-litert ]]; then
   stop_llama_server
   pkill -x mlx_lm.server 2>/dev/null || true
   wait_down 9932
-  # Q2 (~2.4 bpw): ~10 GiB GPU + ~10.5 GiB KV at 256K -> fits in 24 GiB RAM.
-  # Q3 (14.1 GiB GPU) overflows at >160K ctx; measured on normandy.
-  # 75% of 24 GiB wired, the macOS default: enough for Q2@256K, leaves the
-  # system room to breathe.
-  sudo sysctl iogpu.wired_limit_mb=18432 >/dev/null
+  # Q2 (~2.4 bpw): measured 21072 MiB GPU at 256K ctx, so the wired limit has
+  # to be above that or Metal drops the residency set. 22000 also covers mlx
+  # and leaves ~2.5 GiB of the 24 GiB for the system.
+  # Q3 (14.1 GiB GPU) needs ~25 GiB at 256K — doesn't fit, hence Q2.
+  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
   # litert-lm only loads models already in its registry.
   if ! litert_lm list 2>/dev/null | grep -qw qwen4-q2; then
     litert_lm import \
