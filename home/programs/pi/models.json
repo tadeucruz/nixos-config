@@ -12,7 +12,7 @@
       "models": [
         {
           "id": "qwen4",
-          "name": "Qwen4-35B-A3B IQ2_XS (citadel, ROCm)",
+          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XS (citadel, ROCm)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "none",

@@ -50,10 +50,11 @@ case "$host" in
   citadel)
     case "$model" in
       qwen4)
-        # Measured on the 7900 XT with IQ3_XXS: ubatch 512 with MTP gives ~77 t/s decode, 1024 drops
-        # it to ~3; --parallel 1 keeps the whole ctx in one slot (default 4 splits it).
+        # ponytail: unmeasured — AtomicChat AD-IQ2_XS (24.23 GB, split shards:
+        # shard 2 is the PLE table, kept on CPU via -ot). No MTP companion in
+        # the repo, so no --spec-type. --parallel 1 keeps the whole ctx in one slot.
         server \
-          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XS \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \
@@ -66,9 +67,6 @@ case "$host" in
           --load-mode mmap \
           --lazy-mode on \
           -ot per_layer_token_embd=CPU \
-          --spec-type draft-mtp \
-          --spec-draft-type-k q8_0 \
-          --spec-draft-type-v q4_0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
