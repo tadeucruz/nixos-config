@@ -149,8 +149,58 @@ case "$host" in
     esac
     ;;
   prothean)
-    echo "local-ai: no models on prothean" >&2
-    exit 1
+    case "$model" in
+      qwen4)
+        # ponytail: unmeasured — RTX 3060 Laptop 6 GB VRAM + 14 GiB RAM. AD-IQ2_XXS
+        # 23.14 GB: PLE shard (11.5 GB) stays on SSD (--lazy-mode + -ot) and
+        # --n-cpu-moe 28 keeps most experts in RAM. --cache-ram 0: the default
+        # 8 GiB prompt cache would swap; ctx 32768 keeps KV ~1 GB.
+        server \
+          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XXS \
+          --no-mmproj \
+          --n-gpu-layers 99 \
+          --ctx-size 32768 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --n-cpu-moe 28 \
+          --threads 8 \
+          --ubatch-size 256 \
+          --load-mode mmap \
+          --lazy-mode on \
+          --cache-ram 0 \
+          -ot per_layer_token_embd=CPU \
+          --reasoning-budget 65536 \
+          --alias qwen4 \
+          --jinja
+        ;;
+      meta-muse-glimmer)
+        # ponytail: unmeasured — dense IQ2_XXS ~8 GB: only 20 layers on the
+        # 6 GB GPU, rest in RAM. --no-mmproj: text-only; --cache-ram 0: same
+        # reasoning as qwen4.
+        server \
+          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ2_XXS \
+          --no-mmproj \
+          --n-gpu-layers 20 \
+          --ctx-size 65536 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --threads 8 \
+          --ubatch-size 256 \
+          --load-mode mmap \
+          --cache-ram 0 \
+          --reasoning-budget 65536 \
+          --alias meta-muse-glimmer \
+          --jinja
+        ;;
+      *)
+        usage >&2
+        exit 1
+        ;;
+    esac
     ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2
