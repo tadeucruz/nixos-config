@@ -103,7 +103,10 @@ if [[ "$model" == qwen4-litert ]]; then
   # Q3 (14.1 GiB GPU) needs ~25 GiB at 256K — doesn't fit, hence Q2.
   sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
   # litert-lm only loads models already in its registry.
-  if ! litert_lm list 2>/dev/null | grep -qw qwen4-q2; then
+  # No grep -q: under pipefail its early exit SIGPIPEs litert-lm list and the
+  # pipeline reports failure, so the import (and its differential update) would
+  # run on every launch.
+  if ! litert_lm list 2>/dev/null | grep -w qwen4-q2 >/dev/null; then
     litert_lm import \
       --from-huggingface-repo=litert-community/Qwen4-35B-A3B \
       qwen4-35b-a3b-q2.litertlm \
