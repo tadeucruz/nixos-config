@@ -117,7 +117,8 @@ if [[ "$model" == qwen4-litert ]]; then
   "models": { "qwen4-q3": { "max_num_tokens": 262144, "thinking": true } }
 }
 EOF
-  exec litert_lm serve \
+  # `exec` only takes a binary, not the litert_lm shell function.
+  exec uvx --from litert-lm-nightly litert-lm serve \
     --host 127.0.0.1 \
     --port 9379 \
     --config "$config"
