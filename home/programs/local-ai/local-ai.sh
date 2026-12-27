@@ -9,7 +9,7 @@ models:
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
   mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
 
-no model: mlx on normandy, qwen4 elsewhere
+no model: mlx on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
 EOF
 }
 
@@ -32,6 +32,7 @@ esac
 
 case "$host" in
   normandy) default_model=mlx ;;
+  citadel) default_model=meta-muse-glimmer ;;
   *) default_model=qwen4 ;;
 esac
 

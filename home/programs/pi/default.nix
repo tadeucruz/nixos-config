@@ -15,8 +15,8 @@
     rules = ./AGENTS.md;
 
     settings = {
-      defaultProvider = "openrouter";
-      defaultModel = "openrouter/auto-code";
+      defaultProvider = "Citadel";
+      defaultModel = "meta-muse-glimmer";
       defaultThinkingLevel = "medium";
 
       # Pinned for reproducibility; bump like flake inputs.
