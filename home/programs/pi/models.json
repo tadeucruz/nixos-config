@@ -155,8 +155,8 @@
       "apiKey": "litert",
       "models": [
         {
-          "id": "qwen4-q3",
-          "name": "Qwen4-35B-A3B Q3 LiteRT-LM (normandy, Metal)",
+          "id": "qwen4-q2",
+          "name": "Qwen4-35B-A3B Q2 LiteRT-LM (normandy, Metal)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": null,

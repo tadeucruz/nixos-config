@@ -7,7 +7,7 @@ usage: local-ai [model]
 models:
   qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
-  qwen4-litert       Qwen4-35B-A3B Q3 LiteRT-LM, 256K ctx (normandy only)
+  qwen4-litert       Qwen4-35B-A3B Q2 LiteRT-LM, 256K ctx (normandy only)
   mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
 
 no model: mlx on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
@@ -97,15 +97,17 @@ if [[ "$model" == qwen4-litert ]]; then
   stop_llama_server
   pkill -x mlx_lm.server 2>/dev/null || true
   wait_down 9932
-  # Q3 (~3.4 bpw): 24.9 GiB on disk, ~14.1 GiB GPU, 256K default ctx.
-  # Model is 24.9 GB -> same wired limit as mlx, otherwise Metal OOMs.
-  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
+  # Q2 (~2.4 bpw): ~10 GiB GPU + ~10.5 GiB KV at 256K -> fits in 24 GiB RAM.
+  # Q3 (14.1 GiB GPU) overflows at >160K ctx; measured on normandy.
+  # 75% of 24 GiB wired, the macOS default: enough for Q2@256K, leaves the
+  # system room to breathe.
+  sudo sysctl iogpu.wired_limit_mb=18432 >/dev/null
   # litert-lm only loads models already in its registry.
-  if ! litert_lm list 2>/dev/null | grep -qw qwen4-q3; then
+  if ! litert_lm list 2>/dev/null | grep -qw qwen4-q2; then
     litert_lm import \
       --from-huggingface-repo=litert-community/Qwen4-35B-A3B \
-      qwen4-35b-a3b-q3.litertlm \
-      qwen4-q3
+      qwen4-35b-a3b-q2.litertlm \
+      qwen4-q2
   fi
   # serve has no --max-num-tokens flag; config.json's max_num_tokens caps the
   # KV cache (the context window), per model.
@@ -114,7 +116,7 @@ if [[ "$model" == qwen4-litert ]]; then
   cat >"$config" <<'EOF'
 {
   "default": { "backend": "gpu", "vision_backend": "gpu" },
-  "models": { "qwen4-q3": { "max_num_tokens": 262144, "thinking": true } }
+  "models": { "qwen4-q2": { "max_num_tokens": 262144, "thinking": true } }
 }
 EOF
   # `exec` only takes a binary, not the litert_lm shell function.
