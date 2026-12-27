@@ -4,19 +4,12 @@
 # LLAMA_ARG_HOST/PORT make the server listen on 0.0.0.0:9931. Tailnet peers
 # reach it via trusted tailscale0; citadel also opens 9931 on the LAN for
 # cloudflared (omega) — guarded by --api-key-file.
-#
-# `local-ai` (bash in ./local-ai.sh: plain nix string escaping made the inline
-# version unreadable) runs the qwen4 profile tuned per host (citadel, normandy);
-# every other host exits with an error until it gets a profile back.
 {
   config,
   lib,
   pkgs,
   ...
 }:
-let
-  local-ai = pkgs.writeShellScriptBin "local-ai" (builtins.readFile ./local-ai.sh);
-in
 {
   options.llama-cpp.gpu = lib.mkOption {
     type = lib.types.enum [
@@ -30,7 +23,6 @@ in
 
   config = {
     home.packages = [
-      local-ai
       (
         {
           metal = pkgs.llama-cpp;

@@ -16,7 +16,6 @@
     ../programs/tmux.nix
     ../programs/home-manager.nix
     ../ai.nix
-    ../programs/mlx
     ../development.nix
     ../programs/pi
     ../programs/neovim.nix

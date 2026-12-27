@@ -124,8 +124,8 @@
         }
       ]
     },
-    "mlx": {
-      "name": "MLX (normandy)",
+    "Normandy-MLX": {
+      "name": "Normandy (MLX)",
       "baseUrl": "http://localhost:9932/v1",
       "api": "openai-completions",
       "apiKey": "mlx",

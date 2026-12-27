@@ -5,10 +5,11 @@ usage() {
 usage: local-ai [model]
 
 models:
-  qwen4       Qwen4-35B-A3B MoE (citadel + normandy)
-  meta-muse-glimmer Muse-Glimmer-1.5-30B dense (citadel + normandy)
+  qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
+  meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
+  mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
 
-no model: qwen4
+no model: mlx on normandy, qwen4 elsewhere
 EOF
 }
 
@@ -21,20 +22,62 @@ case "${1:-}" in
     ;;
 esac
 
-model="${1:-qwen4}"
+case "$host" in
+  citadel|normandy|prothean) ;;
+  *)
+    echo "local-ai: unsupported host '$host'" >&2
+    exit 1
+    ;;
+esac
 
-if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer ]]; then
+case "$host" in
+  normandy) default_model=mlx ;;
+  *) default_model=qwen4 ;;
+esac
+
+model="${1:-$default_model}"
+
+if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx ]]; then
   usage >&2
   exit 1
 fi
 
-# A stale server would keep the port and serve the old model.
-if pkill -x llama-server 2>/dev/null; then
-  for _ in $(seq 1 40); do
-    curl -sf -o /dev/null "http://127.0.0.1:${LLAMA_ARG_PORT:-9931}/props" || break
-    sleep 0.25
-  done
+if [[ "$model" == mlx && "$host" != normandy ]]; then
+  usage >&2
+  exit 1
 fi
+
+# Stale servers would keep their port and serve the old model.
+stop_llama_server() {
+  if pkill -x llama-server 2>/dev/null; then
+    for _ in $(seq 1 40); do
+      curl -sf -o /dev/null "http://127.0.0.1:${LLAMA_ARG_PORT:-9931}/props" || break
+      sleep 0.25
+    done
+  fi
+}
+
+if [[ "$model" == mlx ]]; then
+  stop_llama_server
+  # Model is 16384 MB; without a wired limit Metal OOMs on prefill.
+  # > model, < RAM (26 GB). Needs sudo — run local-ai from a terminal.
+  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
+  # 2507: native 262144 ctx (base repo caps at 40960). KV 4-bit: 24 KB/token
+  # @262k = ~6 GB; fp16 would be ~25 GB and swap. Prompt cache capped so
+  # stale KV caches don't compete with the live one.
+  exec uvx --from mlx-lm mlx_lm.server \
+    --model mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit \
+    --host 127.0.0.1 \
+    --port 9932 \
+    --kv-bits 4 \
+    --kv-group-size 64 \
+    --prompt-cache-size 1 \
+    --prompt-cache-bytes 4G \
+    --prefill-step-size 512
+fi
+
+pkill -x mlx_lm.server 2>/dev/null || true
+stop_llama_server
 
 # systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.
 # One --api-key-file for every profile: the key lives only in the agenix file,
@@ -142,10 +185,6 @@ case "$host" in
           --alias meta-muse-glimmer \
           --jinja
         ;;
-      *)
-        usage >&2
-        exit 1
-        ;;
     esac
     ;;
   prothean)
@@ -196,14 +235,6 @@ case "$host" in
           --alias meta-muse-glimmer \
           --jinja
         ;;
-      *)
-        usage >&2
-        exit 1
-        ;;
     esac
-    ;;
-  *)
-    echo "local-ai: unsupported host '$host'" >&2
-    exit 1
     ;;
 esac
