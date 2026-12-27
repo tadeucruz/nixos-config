@@ -6,7 +6,7 @@ usage: local-ai [model]
 
 models:
   qwen4       Qwen4-35B-A3B MoE (citadel + normandy)
-  meta-muse-glimmer Muse-Glimmer-1.5-30B dense (citadel, needs llama.cpp PR #35153+)
+  meta-muse-glimmer Muse-Glimmer-1.5-30B dense (citadel + normandy)
 
 no model: qwen4
 EOF
@@ -98,17 +98,17 @@ case "$host" in
   normandy)
     case "$model" in
       qwen4)
-        # 24 GB unified: the 11.5 GB engram stays on SSD (--lazy-mode + -ot) and
-        # there is no mlock — pinning the model would swap-kill with the browser
-        # open. 128K ctx: KV cache doubles to ~4 GB; watch swap pressure with
-        # browser open. --no-mmproj: text-only consumers (Pi) never send images,
-        # so skip the ~0.9 GB projector; --cache-ram 2048 caps the default 8 GiB
-        # prompt cache that otherwise competes with the browser for RAM.
+        # ponytail: unmeasured — AtomicChat AD-IQ2_XXS (23.14 GB, split shards:
+        # shard 2 is the PLE table, kept on SSD via --lazy-mode + -ot). No MTP
+        # companion in the repo, so no --spec-type. 24 GB unified: 262144 ctx
+        # costs ~8 GB KV; watch swap pressure with browser open. --no-mmproj:
+        # text-only consumers (Pi) never send images; --cache-ram 2048 caps the
+        # default 8 GiB prompt cache that otherwise competes with the browser.
         server \
-          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
+          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XXS \
           --no-mmproj \
           --n-gpu-layers 99 \
-          --ctx-size 131072 \
+          --ctx-size 262144 \
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
@@ -117,12 +117,29 @@ case "$host" in
           --lazy-mode on \
           --cache-ram 2048 \
           -ot per_layer_token_embd=CPU \
-          --spec-type draft-mtp \
-          --spec-draft-n-max 2 \
-          --spec-draft-type-k q8_0 \
-          --spec-draft-type-v q4_0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
+          --jinja
+        ;;
+      meta-muse-glimmer)
+        # ponytail: mirrors citadel meta-muse-glimmer (unmeasured); AtomicChat
+        # uncensored IQ4_XS 15.2 GB + KV ~2.5 GB @ 524288 fits the 24 GB unified.
+        # --no-mmproj: text-only (Pi); --cache-ram 2048: same reasoning as qwen4.
+        server \
+          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS \
+          --no-mmproj \
+          --n-gpu-layers 99 \
+          --ctx-size 524288 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --cache-ram 2048 \
+          --reasoning-budget 65536 \
+          --alias meta-muse-glimmer \
           --jinja
         ;;
       *)
