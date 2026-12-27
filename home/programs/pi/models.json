@@ -124,6 +124,30 @@
         }
       ]
     },
+    "mlx": {
+      "name": "MLX (normandy)",
+      "baseUrl": "http://localhost:9932/v1",
+      "api": "openai-completions",
+      "apiKey": "mlx",
+      "models": [
+        {
+          "id": "mlx-community/Qwen3-30B-A3B-4bit",
+          "name": "Qwen3-30B-A3B 4bit (normandy, MLX)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 32768,
+          "maxTokens": 8192
+        }
+      ]
+    },
     "Prothean": {
       "name": "Prothean",
       "baseUrl": "http://prothean:9931/v1",
