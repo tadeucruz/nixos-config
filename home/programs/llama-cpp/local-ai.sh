@@ -73,12 +73,12 @@ case "$host" in
         ;;
       meta-muse-glimmer)
         # Dense 30B, only 2 KV heads: KV ~5.2 KB/token (13 full-attention layers,
-        # 39 SWA capped at 2048), so 524288 ctx costs ~2.5 GB. UD-Q4_K_XL
-        # (14.6 GB) + KV fits the 20 GB VRAM. --no-mmproj: nixpkgs llama.cpp's
-        # mtmd doesn't know the muse-glimmer-1.5 projector yet (PR #35153);
-        # drop this flag once nixpkgs catches up.
+        # 39 SWA capped at 2048), so 524288 ctx costs ~2.5 GB. AtomicChat
+        # uncensored IQ4_XS (15.2 GB) + KV fits the 20 GB VRAM.
+        # --no-mmproj: nixpkgs llama.cpp's mtmd doesn't know the
+        # muse-glimmer-1.5 projector yet (PR #35153); drop once it catches up.
         server \
-          -hf unsloth/Muse-Glimmer-1.5-30B-GGUF:UD-Q4_K_XL \
+          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS \
           --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 524288 \
