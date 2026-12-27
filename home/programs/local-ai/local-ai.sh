@@ -7,6 +7,7 @@ usage: local-ai [model]
 models:
   qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
+  qwen4-litert       Qwen4-35B-A3B Q3 LiteRT-LM, 256K ctx (normandy only)
   mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
 
 no model: mlx on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
@@ -38,17 +39,25 @@ esac
 
 model="${1:-$default_model}"
 
-if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx ]]; then
+if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx && "$model" != qwen4-litert ]]; then
   usage >&2
   exit 1
 fi
 
-if [[ "$model" == mlx && "$host" != normandy ]]; then
+# MLX and LiteRT-LM are Apple-only runtimes; no Linux host gets them.
+if [[ ("$model" == mlx || "$model" == qwen4-litert) && "$host" != normandy ]]; then
   usage >&2
   exit 1
 fi
 
 # Stale servers would keep their port and serve the old model.
+wait_down() {
+  for _ in $(seq 1 40); do
+    curl -sf -o /dev/null "http://127.0.0.1:$1/props" 2>/dev/null || curl -sf -o /dev/null "http://127.0.0.1:$1/v1/models" 2>/dev/null || return 0
+    sleep 0.25
+  done
+}
+
 stop_llama_server() {
   if pkill -x llama-server 2>/dev/null; then
     for _ in $(seq 1 40); do
@@ -60,6 +69,8 @@ stop_llama_server() {
 
 if [[ "$model" == mlx ]]; then
   stop_llama_server
+  pkill -f 'litert-lm serve' 2>/dev/null || true
+  wait_down 9379
   # Model is 16384 MB; without a wired limit Metal OOMs on prefill.
   # > model, < RAM (26 GB). Needs sudo — run local-ai from a terminal.
   sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
@@ -77,7 +88,44 @@ if [[ "$model" == mlx ]]; then
     --prefill-step-size 512
 fi
 
+# litert-lm-nightly lives on PyPI only; uvx pulls it like mlx-lm.
+litert_lm() {
+  uvx --from litert-lm-nightly litert-lm "$@"
+}
+
+if [[ "$model" == qwen4-litert ]]; then
+  stop_llama_server
+  pkill -x mlx_lm.server 2>/dev/null || true
+  wait_down 9932
+  # Q3 (~3.4 bpw): 24.9 GiB on disk, ~14.1 GiB GPU, 256K default ctx.
+  # Model is 24.9 GB -> same wired limit as mlx, otherwise Metal OOMs.
+  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
+  # litert-lm only loads models already in its registry.
+  if ! litert_lm list 2>/dev/null | grep -qw qwen4-q3; then
+    litert_lm import \
+      --from-huggingface-repo=litert-community/Qwen4-35B-A3B \
+      qwen4-35b-a3b-q3.litertlm \
+      qwen4-q3
+  fi
+  # serve has no --max-num-tokens flag; per-model settings come from config.json.
+  config="${XDG_STATE_HOME:-$HOME/.local/state}/local-ai/litert-config.json"
+  mkdir -p "$(dirname "$config")"
+  cat >"$config" <<'EOF'
+{
+  "default": { "backend": "gpu", "vision_backend": "gpu" },
+  "models": { "qwen4-q3": { "max_num_tokens": 262144, "thinking": true } }
+}
+EOF
+  exec litert_lm serve \
+    --host 127.0.0.1 \
+    --port 9379 \
+    --config "$config"
+fi
+
 pkill -x mlx_lm.server 2>/dev/null || true
+pkill -f 'litert-lm serve' 2>/dev/null || true
+wait_down 9932
+wait_down 9379
 stop_llama_server
 
 # systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.

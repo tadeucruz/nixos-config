@@ -148,6 +148,39 @@
         }
       ]
     },
+    "Normandy-LiteRT": {
+      "name": "Normandy (LiteRT)",
+      "baseUrl": "http://localhost:9379/v1",
+      "api": "openai-completions",
+      "apiKey": "litert",
+      "models": [
+        {
+          "id": "qwen4-q3",
+          "name": "Qwen4-35B-A3B Q3 LiteRT-LM (normandy, Metal)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384
+        }
+      ]
+    },
     "Prothean": {
       "name": "Prothean",
       "baseUrl": "http://prothean:9931/v1",
