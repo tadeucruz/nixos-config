@@ -114,15 +114,20 @@
         {
           "id": "qwen4-q2",
           "name": "Qwen4-35B-A3B Q2 LiteRT-LM (normandy, Metal)",
+          "api": "openai-completions",
           "baseUrl": "http://localhost:9379/v1",
           "reasoning": true,
+          "compat": {
+            "supportsDeveloperRole": false,
+            "supportsReasoningEffort": false
+          },
           "thinkingLevelMap": {
             "off": null,
             "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
+            "low": null,
+            "medium": null,
+            "high": null,
+            "xhigh": null,
             "max": null
           },
           "input": [
