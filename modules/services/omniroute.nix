@@ -16,11 +16,8 @@
       REQUIRE_API_KEY = "true";
       # Browser writes through the Cloudflare tunnel arrive with the public
       # Origin; without an explicit base URL the origin check only accepts
-      # loopback/RFC1918 direct access. Each of the three env names adds one
-      # allowed origin candidate.
+      # loopback/RFC1918 direct access.
       OMNIROUTE_PUBLIC_BASE_URL = "https://llmgateway.tadeucruz.com";
-      NEXT_PUBLIC_BASE_URL = "http://omega:20128";
-      NEXT_PUBLIC_APP_URL = "http://192.168.0.2:20128";
     };
     # INITIAL_PASSWORD=... — headless bootstrap: the dashboard password is set
     # on first start, so the one-time [BOOTSTRAP] log token is never minted.
