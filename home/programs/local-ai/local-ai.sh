@@ -139,9 +139,9 @@ case "$host" in
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
-          --cache-type-v q4_0 \
+          --cache-type-v q8_0 \
           --cache-ram 0 \
-          --threads 10 \
+          --threads -1 \
           --ubatch-size 512 \
           --load-mode mmap \
           --lazy-mode on \
@@ -152,10 +152,10 @@ case "$host" in
           --jinja
         ;;
       meta-muse-glimmer)
-        # ponytail: unmeasured — dense IQ3_S 11.66 GiB + KV 1.3 GiB @262k
-        # (5.2 KB/token, 13 full-attn layers) = ~13 GiB, half the RAM free.
-        # BW-bound: 273 GB/s / 11.66 GiB ~ 23 tok/s theoretical, ~18-20 real.
-        # --no-mmproj: text-only.
+        # Measured (llama.cpp 7b923e6): decode 11.44 tok/s @ctx 2, 5.07 @16.5k.
+        # Dense IQ3_S 11.66 GiB + KV 1.3 GiB @262k (5.2 KB/token, 13 full-attn
+        # layers) = ~13 GiB. --no-mmproj: text-only. --cache-ram default 8192:
+        # prompt cache across slots (TTFT 4.1s→0.3s in llama.cpp #20574).
         server \
           -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S \
           --no-mmproj \
@@ -164,9 +164,8 @@ case "$host" in
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
-          --cache-type-v q4_0 \
-          --cache-ram 0 \
-          --threads 10 \
+          --cache-type-v q8_0 \
+          --threads -1 \
           --ubatch-size 512 \
           --load-mode mmap \
           --reasoning-budget 65536 \
