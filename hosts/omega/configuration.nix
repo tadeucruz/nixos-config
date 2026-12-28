@@ -39,6 +39,7 @@
     ../../modules/services/hermes-agent.nix
     ../../modules/services/forgejo.nix
     ../../modules/services/forgejo-runner.nix
+    ../../modules/services/omniroute.nix
     ../../modules/btrfs-tuning.nix
     ../../modules/storage-health.nix
     ../../modules/services/cloudflared.nix
