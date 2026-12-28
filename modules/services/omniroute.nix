@@ -5,6 +5,7 @@
 # /v1/* with keys issued in the dashboard instead of serving anonymous
 # completions to the LAN.
 {
+  config,
   ...
 }:
 {
@@ -14,6 +15,9 @@
       OMNIROUTE_SERVER_HOST = "0.0.0.0";
       REQUIRE_API_KEY = "true";
     };
+    # INITIAL_PASSWORD=... — headless bootstrap: the dashboard password is set
+    # on first start, so the one-time [BOOTSTRAP] log token is never minted.
+    environmentFiles = [ config.age.secrets.omniroute-password.path ];
   };
 
   networking.firewall.allowedTCPPorts = [ 20128 ];

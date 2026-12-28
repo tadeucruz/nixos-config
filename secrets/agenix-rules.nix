@@ -10,4 +10,5 @@ in
   "forgejo-nix-conf.age".publicKeys = [ key ];
   "wifi-balrog.age".publicKeys = [ key ];
   "wifi-gandalf.age".publicKeys = [ key ];
+  "omniroute-password.age".publicKeys = [ key ];
 }
