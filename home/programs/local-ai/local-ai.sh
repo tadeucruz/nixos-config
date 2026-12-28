@@ -168,6 +168,8 @@ case "$host" in
           --threads -1 \
           --ubatch-size 512 \
           --load-mode mmap \
+          --spec-type draft-dflash2 \
+          --spec-draft-n-max 15 \
           --reasoning-budget 65536 \
           --alias meta-muse-glimmer \
           --jinja
@@ -218,6 +220,8 @@ case "$host" in
           --ubatch-size 256 \
           --load-mode mmap \
           --cache-ram 0 \
+          --spec-type draft-dflash2 \
+          --spec-draft-n-max 15 \
           --reasoning-budget 65536 \
           --alias meta-muse-glimmer \
           --jinja
