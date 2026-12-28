@@ -7,11 +7,8 @@ usage: local-ai [model]
 models:
   qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
-  qwen4-litert       Qwen4-35B-A3B Q2 LiteRT-LM, 256K ctx (normandy only)
-  mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
-  ornith             Ornith-1.5-9B bf16 (MLX, normandy only)
 
-no model: ornith on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
+no model: meta-muse-glimmer on citadel, qwen4 elsewhere
 EOF
 }
 
@@ -25,7 +22,7 @@ case "${1:-}" in
 esac
 
 case "$host" in
-  citadel|normandy|prothean) ;;
+  citadel|prothean) ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2
     exit 1
@@ -33,25 +30,13 @@ case "$host" in
 esac
 
 case "$host" in
-  normandy) default_model=ornith ;;
   citadel) default_model=meta-muse-glimmer ;;
   *) default_model=qwen4 ;;
 esac
 
 model="${1:-$default_model}"
 
-if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx && "$model" != ornith && "$model" != qwen4-litert ]]; then
-  usage >&2
-  exit 1
-fi
-
-# MLX and LiteRT-LM are Apple-only runtimes; no Linux host gets them.
-if [[ ("$model" == mlx || "$model" == ornith || "$model" == qwen4-litert) && "$host" != normandy ]]; then
-  usage >&2
-  exit 1
-fi
-
-if [[ "$host" == normandy && "$model" != mlx && "$model" != ornith && "$model" != qwen4-litert ]]; then
+if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer ]]; then
   usage >&2
   exit 1
 fi
@@ -79,77 +64,6 @@ stop_llama_server() {
   kill_server "${LLAMA_ARG_PORT:-9931}" -x llama-server
 }
 
-# Wired limit must reset when the server exits; no exec (trap is lost on exec).
-set_wired() {
-  trap 'sudo sysctl iogpu.wired_limit_mb=0 >/dev/null || true' EXIT
-  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
-}
-
-if [[ "$model" == mlx || "$model" == ornith ]]; then
-  stop_llama_server
-  kill_server 9379 -f 'litert-lm serve'
-  # Models are ~16-18 GB; without a wired limit Metal OOMs on prefill.
-  # > model, < RAM (24 GB). Needs sudo — run local-ai from a terminal.
-  set_wired
-  # KV 4-bit: 24 KB/token @262k = ~6 GB; fp16 would be ~25 GB and swap.
-  # Prompt cache capped so stale KV caches don't compete with the live one.
-  # Ornith: qwen3_5, 8/32 full-attention layers, so KV is smaller than Qwen3.
-  case "$model" in
-    ornith) mlx_model=ornith-ai/Ornith-1.5-9B-MLX ;;
-    *) mlx_model=mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit ;;
-  esac
-  uvx --from mlx-lm mlx_lm.server \
-    --model "$mlx_model" \
-    --host 127.0.0.1 \
-    --port 9932 \
-    --kv-bits 4 \
-    --kv-group-size 64 \
-    --prompt-cache-size 1 \
-    --prompt-cache-bytes 4G \
-    --prefill-step-size 512
-fi
-
-# litert-lm-nightly lives on PyPI only; uvx pulls it like mlx-lm.
-litert_lm() {
-  uvx --from litert-lm-nightly litert-lm "$@"
-}
-
-if [[ "$model" == qwen4-litert ]]; then
-  stop_llama_server
-  kill_server 9932 -f 'mlx_lm\.server'
-  # Q2 (~2.4 bpw): measured 21072 MiB GPU at 256K ctx, so the wired limit has
-  # to be above that or Metal drops the residency set. 22000 also covers mlx
-  # and leaves ~2.5 GiB of the 24 GiB for the system.
-  # Q3 (14.1 GiB GPU) needs ~25 GiB at 256K — doesn't fit, hence Q2.
-  set_wired
-  # litert-lm only loads models already in its registry.
-  # No grep -q: under pipefail its early exit SIGPIPEs litert-lm list and the
-  # pipeline reports failure, so the import (and its differential update) would
-  # run on every launch.
-  if ! litert_lm list 2>/dev/null | grep -w qwen4-q2 >/dev/null; then
-    litert_lm import \
-      --from-huggingface-repo=litert-community/Qwen4-35B-A3B \
-      qwen4-35b-a3b-q2.litertlm \
-      qwen4-q2
-  fi
-  # serve has no --max-num-tokens flag; config.json's max_num_tokens caps the
-  # KV cache (the context window), per model.
-  config="${XDG_STATE_HOME:-$HOME/.local/state}/local-ai/litert-config.json"
-  mkdir -p "$(dirname "$config")"
-  cat >"$config" <<'EOF'
-{
-  "default": { "backend": "gpu", "vision_backend": "gpu" },
-  "models": { "qwen4-q2": { "max_num_tokens": 262144, "thinking": true } }
-}
-EOF
-  uvx --from litert-lm-nightly litert-lm serve \
-    --host 127.0.0.1 \
-    --port 9379 \
-    --config "$config"
-fi
-
-kill_server 9932 -f 'mlx_lm\.server'
-kill_server 9379 -f 'litert-lm serve'
 stop_llama_server
 
 # systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.
