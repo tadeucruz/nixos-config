@@ -8,7 +8,7 @@ models:
   qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
 
-no model: meta-muse-glimmer on citadel, qwen4 elsewhere
+no model: meta-muse-glimmer on citadel and normandy, qwen4 elsewhere
 EOF
 }
 
@@ -22,7 +22,7 @@ case "${1:-}" in
 esac
 
 case "$host" in
-  citadel|prothean) ;;
+  citadel|prothean|normandy) ;;
   *)
     echo "local-ai: unsupported host '$host'" >&2
     exit 1
@@ -30,7 +30,7 @@ case "$host" in
 esac
 
 case "$host" in
-  citadel) default_model=meta-muse-glimmer ;;
+  citadel|normandy) default_model=meta-muse-glimmer ;;
   *) default_model=qwen4 ;;
 esac
 
@@ -117,6 +117,56 @@ case "$host" in
           --cache-type-k q8_0 \
           --cache-type-v q4_0 \
           --threads 8 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --reasoning-budget 65536 \
+          --alias meta-muse-glimmer \
+          --jinja
+        ;;
+    esac
+    ;;
+  normandy)
+    case "$model" in
+      qwen4)
+        # ponytail: unmeasured — M4 Pro 24 GiB unified. AD-IQ2_XS is 22.57 GiB
+        # but the 10.73 GiB PLE shard stays lazy on SSD (mmap + lazy-mode +
+        # -ot PLE=CPU + --no-warmup, llama.cpp >= 72a780e6); resident ~14 GiB
+        # + KV 2.2 GiB @262k. --cache-ram 0: default 8 GiB prompt cache swaps.
+        server \
+          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XS \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --cache-ram 0 \
+          --threads 10 \
+          --ubatch-size 512 \
+          --load-mode mmap \
+          --lazy-mode on \
+          --no-warmup \
+          -ot per_layer_token_embd=CPU \
+          --reasoning-budget 65536 \
+          --alias qwen4 \
+          --jinja
+        ;;
+      meta-muse-glimmer)
+        # ponytail: unmeasured — dense IQ3_S 11.66 GiB + KV 1.3 GiB @262k
+        # (5.2 KB/token, 13 full-attn layers) = ~13 GiB, half the RAM free.
+        # BW-bound: 273 GB/s / 11.66 GiB ~ 23 tok/s theoretical, ~18-20 real.
+        # --no-mmproj: text-only.
+        server \
+          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ3_S \
+          --no-mmproj \
+          --n-gpu-layers 99 \
+          --ctx-size 262144 \
+          --parallel 1 \
+          --flash-attn on \
+          --cache-type-k q8_0 \
+          --cache-type-v q4_0 \
+          --cache-ram 0 \
+          --threads 10 \
           --ubatch-size 512 \
           --load-mode mmap \
           --reasoning-budget 65536 \

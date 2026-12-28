@@ -63,6 +63,67 @@
         }
       ]
     },
+    "Normandy": {
+      "name": "Normandy",
+      "baseUrl": "http://localhost:9931/v1",
+      "api": "openai-completions",
+      "apiKey": "$LLAMA_API_KEY",
+      "compat": {
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "qwen4",
+          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XS (normandy, Metal)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": null,
+            "low": "low",
+            "medium": null,
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384
+        },
+        {
+          "id": "meta-muse-glimmer",
+          "name": "Muse-Glimmer-1.5-30B Uncensored IQ3_S (normandy, Metal)",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": null,
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "xhigh",
+            "max": null
+          },
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 262144,
+          "maxTokens": 16384
+        }
+      ]
+    },
     "Prothean": {
       "name": "Prothean",
       "baseUrl": "http://prothean:9931/v1",
