@@ -16,7 +16,7 @@
 
     settings = {
       defaultProvider = "LLMGateway";
-      defaultModel = "auto";
+      defaultModel = "local-ai";
       defaultThinkingLevel = "medium";
 
       # Pinned for reproducibility; bump like flake inputs.
