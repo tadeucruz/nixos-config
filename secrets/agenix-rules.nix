@@ -4,6 +4,7 @@ in
 {
   "openrouter-token.age".publicKeys = [ key ];
   "llama-api-key.age".publicKeys = [ key ];
+  "llmgateway-token.age".publicKeys = [ key ];
   "hf-token.age".publicKeys = [ key ];
   "cloudflared-token.age".publicKeys = [ key ];
   "forgejo-runner-token.age".publicKeys = [ key ];

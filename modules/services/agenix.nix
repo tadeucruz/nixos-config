@@ -19,6 +19,12 @@
     mode = "0400";
   };
 
+  age.secrets.llmgateway-token = {
+    file = ../../secrets/llmgateway-token.age;
+    owner = username;
+    mode = "0400";
+  };
+
   age.secrets.hf-token = {
     file = ../../secrets/hf-token.age;
     owner = username;

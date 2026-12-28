@@ -15,8 +15,8 @@
     rules = ./AGENTS.md;
 
     settings = {
-      defaultProvider = "Citadel";
-      defaultModel = "meta-muse-glimmer";
+      defaultProvider = "LLMGateway";
+      defaultModel = "auto";
       defaultThinkingLevel = "medium";
 
       # Pinned for reproducibility; bump like flake inputs.
@@ -33,7 +33,7 @@
     };
 
     environment.OPENROUTER_API_KEY.file = "/run/agenix/openrouter-token";
-    environment.LLAMA_API_KEY.file = "/run/agenix/llama-api-key";
+    environment.LLMGATEWAY_API_KEY.file = "/run/agenix/llmgateway-token";
   };
 
   # pi never writes models.json, so a store symlink keeps it in sync on every

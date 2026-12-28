@@ -1,80 +1,18 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
-    "Citadel": {
-      "name": "Citadel",
-      "baseUrl": "http://citadel:9931/v1",
+    "LLMGateway": {
+      "name": "LLMGateway",
+      "baseUrl": "https://llmgateway.tadeucruz.com/v1",
       "api": "openai-completions",
-      "apiKey": "$LLAMA_API_KEY",
+      "apiKey": "$LLMGATEWAY_API_KEY",
       "compat": {
         "maxTokensField": "max_tokens"
       },
       "models": [
         {
-          "id": "qwen4",
-          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XS (citadel, ROCm)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": "low",
-            "medium": null,
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text",
-            "image"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384
-        },
-        {
-          "id": "meta-muse-glimmer",
-          "name": "Muse-Glimmer-1.5-30B Uncensored IQ4_XS (citadel, ROCm)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 524288,
-          "maxTokens": 16384
-        }
-      ]
-    },
-    "Normandy": {
-      "name": "Normandy",
-      "baseUrl": "http://localhost:9931/v1",
-      "api": "openai-completions",
-      "apiKey": "$LLAMA_API_KEY",
-      "compat": {
-        "maxTokensField": "max_tokens"
-      },
-      "models": [
-        {
-          "id": "qwen4",
-          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XS (normandy, Metal)",
+          "id": "auto",
+          "name": "Auto (llmgateway)",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "none",
@@ -94,94 +32,8 @@
             "cacheRead": 0,
             "cacheWrite": 0
           },
-          "contextWindow": 262144,
-          "maxTokens": 16384
-        },
-        {
-          "id": "meta-muse-glimmer",
-          "name": "Muse-Glimmer-1.5-30B Uncensored IQ3_S (normandy, Metal)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384
-        }
-      ]
-    },
-    "Prothean": {
-      "name": "Prothean",
-      "baseUrl": "http://prothean:9931/v1",
-      "api": "openai-completions",
-      "apiKey": "$LLAMA_API_KEY",
-      "compat": {
-        "maxTokensField": "max_tokens"
-      },
-      "models": [
-        {
-          "id": "qwen4",
-          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XXS (prothean, CUDA)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": "low",
-            "medium": null,
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 32768,
-          "maxTokens": 16384
-        },
-        {
-          "id": "meta-muse-glimmer",
-          "name": "Muse-Glimmer-1.5-30B Uncensored IQ2_XXS (prothean, CUDA)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 65536,
-          "maxTokens": 16384
+          "contextWindow": 128000,
+          "maxTokens": 8192
         }
       ]
     }
