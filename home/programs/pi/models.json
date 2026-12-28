@@ -61,28 +61,34 @@
         },
         {
           "id": "openrouter/auto",
-          "name": "OpenRouter Auto (llmgateway)",
+          "name": "Auto Router",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "none",
-            "minimal": null,
+            "minimal": "minimal",
             "low": "low",
-            "medium": null,
+            "medium": "medium",
             "high": "high",
             "xhigh": "xhigh",
-            "max": null
+            "max": "xhigh"
           },
           "input": [
-            "text"
+            "text",
+            "image"
           ],
+          "contextWindow": 2000000,
+          "maxTokens": 65536,
           "cost": {
             "input": 0,
             "output": 0,
             "cacheRead": 0,
             "cacheWrite": 0
           },
-          "contextWindow": 128000,
-          "maxTokens": 8192
+          "compat": {
+            "thinkingFormat": "openrouter",
+            "supportsStrictMode": true,
+            "sendSessionAffinityHeaders": true
+          }
         }
       ]
     }
