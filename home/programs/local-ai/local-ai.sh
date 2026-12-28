@@ -9,8 +9,9 @@ models:
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
   qwen4-litert       Qwen4-35B-A3B Q2 LiteRT-LM, 256K ctx (normandy only)
   mlx                Qwen3-30B-A3B-Instruct-2507 (MLX, normandy only)
+  ornith             Ornith-1.5-9B bf16 (MLX, normandy only)
 
-no model: mlx on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
+no model: ornith on normandy, meta-muse-glimmer on citadel, qwen4 elsewhere
 EOF
 }
 
@@ -32,25 +33,25 @@ case "$host" in
 esac
 
 case "$host" in
-  normandy) default_model=mlx ;;
+  normandy) default_model=ornith ;;
   citadel) default_model=meta-muse-glimmer ;;
   *) default_model=qwen4 ;;
 esac
 
 model="${1:-$default_model}"
 
-if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx && "$model" != qwen4-litert ]]; then
+if [[ "$model" != qwen4 && "$model" != meta-muse-glimmer && "$model" != mlx && "$model" != ornith && "$model" != qwen4-litert ]]; then
   usage >&2
   exit 1
 fi
 
 # MLX and LiteRT-LM are Apple-only runtimes; no Linux host gets them.
-if [[ ("$model" == mlx || "$model" == qwen4-litert) && "$host" != normandy ]]; then
+if [[ ("$model" == mlx || "$model" == ornith || "$model" == qwen4-litert) && "$host" != normandy ]]; then
   usage >&2
   exit 1
 fi
 
-if [[ "$host" == normandy && "$model" != mlx && "$model" != qwen4-litert ]]; then
+if [[ "$host" == normandy && "$model" != mlx && "$model" != ornith && "$model" != qwen4-litert ]]; then
   usage >&2
   exit 1
 fi
@@ -84,17 +85,21 @@ set_wired() {
   sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
 }
 
-if [[ "$model" == mlx ]]; then
+if [[ "$model" == mlx || "$model" == ornith ]]; then
   stop_llama_server
   kill_server 9379 -f 'litert-lm serve'
-  # Model is 16384 MB; without a wired limit Metal OOMs on prefill.
-  # > model, < RAM (26 GB). Needs sudo — run local-ai from a terminal.
+  # Models are ~16-18 GB; without a wired limit Metal OOMs on prefill.
+  # > model, < RAM (24 GB). Needs sudo — run local-ai from a terminal.
   set_wired
-  # 2507: native 262144 ctx (base repo caps at 40960). KV 4-bit: 24 KB/token
-  # @262k = ~6 GB; fp16 would be ~25 GB and swap. Prompt cache capped so
-  # stale KV caches don't compete with the live one.
+  # KV 4-bit: 24 KB/token @262k = ~6 GB; fp16 would be ~25 GB and swap.
+  # Prompt cache capped so stale KV caches don't compete with the live one.
+  # Ornith: qwen3_5, 8/32 full-attention layers, so KV is smaller than Qwen3.
+  case "$model" in
+    ornith) mlx_model=ornith-ai/Ornith-1.5-9B-MLX ;;
+    *) mlx_model=mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit ;;
+  esac
   uvx --from mlx-lm mlx_lm.server \
-    --model mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit \
+    --model "$mlx_model" \
     --host 127.0.0.1 \
     --port 9932 \
     --kv-bits 4 \
