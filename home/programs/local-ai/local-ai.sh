@@ -50,6 +50,11 @@ if [[ ("$model" == mlx || "$model" == qwen4-litert) && "$host" != normandy ]]; t
   exit 1
 fi
 
+if [[ "$host" == normandy && "$model" != mlx && "$model" != qwen4-litert ]]; then
+  usage >&2
+  exit 1
+fi
+
 # Stale servers would keep their port and serve the old model.
 wait_down() {
   for _ in $(seq 1 40); do
@@ -195,55 +200,6 @@ case "$host" in
           --threads 8 \
           --ubatch-size 512 \
           --load-mode mmap \
-          --reasoning-budget 65536 \
-          --alias meta-muse-glimmer \
-          --jinja
-        ;;
-    esac
-    ;;
-  normandy)
-    case "$model" in
-      qwen4)
-        # ponytail: unmeasured — AtomicChat AD-IQ2_XXS (23.14 GB, split shards:
-        # shard 2 is the PLE table, kept on SSD via --lazy-mode + -ot). No MTP
-        # companion in the repo, so no --spec-type. 24 GB unified: 262144 ctx
-        # costs ~8 GB KV; watch swap pressure with browser open. --no-mmproj:
-        # text-only consumers (Pi) never send images; --cache-ram 2048 caps the
-        # default 8 GiB prompt cache that otherwise competes with the browser.
-        server \
-          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XXS \
-          --no-mmproj \
-          --n-gpu-layers 99 \
-          --ctx-size 262144 \
-          --parallel 1 \
-          --flash-attn on \
-          --cache-type-k q8_0 \
-          --cache-type-v q4_0 \
-          --load-mode mmap \
-          --lazy-mode on \
-          --cache-ram 2048 \
-          -ot per_layer_token_embd=CPU \
-          --reasoning-budget 65536 \
-          --alias qwen4 \
-          --jinja
-        ;;
-      meta-muse-glimmer)
-        # ponytail: mirrors citadel meta-muse-glimmer (unmeasured); AtomicChat
-        # uncensored IQ4_XS 15.2 GB + KV ~2.5 GB @ 524288 fits the 24 GB unified.
-        # --no-mmproj: text-only (Pi); --cache-ram 2048: same reasoning as qwen4.
-        server \
-          -hf AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF:IQ4_XS \
-          --no-mmproj \
-          --n-gpu-layers 99 \
-          --ctx-size 524288 \
-          --parallel 1 \
-          --flash-attn on \
-          --cache-type-k q8_0 \
-          --cache-type-v q4_0 \
-          --threads 8 \
-          --ubatch-size 512 \
-          --load-mode mmap \
-          --cache-ram 2048 \
           --reasoning-budget 65536 \
           --alias meta-muse-glimmer \
           --jinja

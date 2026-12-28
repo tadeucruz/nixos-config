@@ -65,26 +65,13 @@
     },
     "Normandy": {
       "name": "Normandy",
-      "baseUrl": "http://normandy:9931/v1",
       "api": "openai-completions",
-      "apiKey": "$LLAMA_API_KEY",
-      "compat": {
-        "maxTokensField": "max_tokens"
-      },
       "models": [
         {
-          "id": "qwen4",
-          "name": "Qwen4-35B-A3B Uncensored AD-IQ2_XXS (normandy, Metal)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": "none",
-            "minimal": null,
-            "low": "low",
-            "medium": null,
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
+          "id": "mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit",
+          "name": "Qwen3-30B-A3B-Instruct-2507 4bit (normandy, MLX)",
+          "baseUrl": "http://localhost:9932/v1",
+          "reasoning": false,
           "input": [
             "text"
           ],
@@ -98,65 +85,9 @@
           "maxTokens": 16384
         },
         {
-          "id": "meta-muse-glimmer",
-          "name": "Muse-Glimmer-1.5-30B Uncensored IQ4_XS (normandy, Metal)",
-          "reasoning": true,
-          "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "xhigh",
-            "max": null
-          },
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 524288,
-          "maxTokens": 16384
-        }
-      ]
-    },
-    "Normandy-MLX": {
-      "name": "Normandy (MLX)",
-      "baseUrl": "http://localhost:9932/v1",
-      "api": "openai-completions",
-      "apiKey": "mlx",
-      "models": [
-        {
-          "id": "mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit",
-          "name": "Qwen3-30B-A3B-Instruct-2507 4bit (normandy, MLX)",
-          "reasoning": false,
-          "input": [
-            "text"
-          ],
-          "cost": {
-            "input": 0,
-            "output": 0,
-            "cacheRead": 0,
-            "cacheWrite": 0
-          },
-          "contextWindow": 262144,
-          "maxTokens": 16384
-        }
-      ]
-    },
-    "Normandy-LiteRT": {
-      "name": "Normandy (LiteRT)",
-      "baseUrl": "http://localhost:9379/v1",
-      "api": "openai-completions",
-      "apiKey": "litert",
-      "models": [
-        {
           "id": "qwen4-q2",
           "name": "Qwen4-35B-A3B Q2 LiteRT-LM (normandy, Metal)",
+          "baseUrl": "http://localhost:9379/v1",
           "reasoning": true,
           "thinkingLevelMap": {
             "off": null,
