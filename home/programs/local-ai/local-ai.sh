@@ -56,28 +56,39 @@ wait_down() {
     curl -sf -o /dev/null "http://127.0.0.1:$1/props" 2>/dev/null || curl -sf -o /dev/null "http://127.0.0.1:$1/v1/models" 2>/dev/null || return 0
     sleep 0.25
   done
+  return 1
+}
+
+# kill_server <port> <pkill args...>: SIGTERM, wait, SIGKILL, wait, fail loud.
+kill_server() {
+  local port="$1"; shift
+  pkill "$@" 2>/dev/null || true
+  if ! wait_down "$port"; then
+    pkill -KILL "$@" 2>/dev/null || true
+    wait_down "$port" || { echo "local-ai: server still up on :$port" >&2; exit 1; }
+  fi
 }
 
 stop_llama_server() {
-  if pkill -x llama-server 2>/dev/null; then
-    for _ in $(seq 1 40); do
-      curl -sf -o /dev/null "http://127.0.0.1:${LLAMA_ARG_PORT:-9931}/props" || break
-      sleep 0.25
-    done
-  fi
+  kill_server "${LLAMA_ARG_PORT:-9931}" -x llama-server
+}
+
+# Wired limit must reset when the server exits; no exec (trap is lost on exec).
+set_wired() {
+  trap 'sudo sysctl iogpu.wired_limit_mb=0 >/dev/null || true' EXIT
+  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
 }
 
 if [[ "$model" == mlx ]]; then
   stop_llama_server
-  pkill -f 'litert-lm serve' 2>/dev/null || true
-  wait_down 9379
+  kill_server 9379 -f 'litert-lm serve'
   # Model is 16384 MB; without a wired limit Metal OOMs on prefill.
   # > model, < RAM (26 GB). Needs sudo — run local-ai from a terminal.
-  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
+  set_wired
   # 2507: native 262144 ctx (base repo caps at 40960). KV 4-bit: 24 KB/token
   # @262k = ~6 GB; fp16 would be ~25 GB and swap. Prompt cache capped so
   # stale KV caches don't compete with the live one.
-  exec uvx --from mlx-lm mlx_lm.server \
+  uvx --from mlx-lm mlx_lm.server \
     --model mlx-community/Qwen3-30B-A3B-Instruct-2507-4bit \
     --host 127.0.0.1 \
     --port 9932 \
@@ -95,13 +106,12 @@ litert_lm() {
 
 if [[ "$model" == qwen4-litert ]]; then
   stop_llama_server
-  pkill -x mlx_lm.server 2>/dev/null || true
-  wait_down 9932
+  kill_server 9932 -f 'mlx_lm\.server'
   # Q2 (~2.4 bpw): measured 21072 MiB GPU at 256K ctx, so the wired limit has
   # to be above that or Metal drops the residency set. 22000 also covers mlx
   # and leaves ~2.5 GiB of the 24 GiB for the system.
   # Q3 (14.1 GiB GPU) needs ~25 GiB at 256K — doesn't fit, hence Q2.
-  sudo sysctl iogpu.wired_limit_mb=22000 >/dev/null
+  set_wired
   # litert-lm only loads models already in its registry.
   # No grep -q: under pipefail its early exit SIGPIPEs litert-lm list and the
   # pipeline reports failure, so the import (and its differential update) would
@@ -122,17 +132,14 @@ if [[ "$model" == qwen4-litert ]]; then
   "models": { "qwen4-q2": { "max_num_tokens": 262144, "thinking": true } }
 }
 EOF
-  # `exec` only takes a binary, not the litert_lm shell function.
-  exec uvx --from litert-lm-nightly litert-lm serve \
+  uvx --from litert-lm-nightly litert-lm serve \
     --host 127.0.0.1 \
     --port 9379 \
     --config "$config"
 fi
 
-pkill -x mlx_lm.server 2>/dev/null || true
-pkill -f 'litert-lm serve' 2>/dev/null || true
-wait_down 9932
-wait_down 9379
+kill_server 9932 -f 'mlx_lm\.server'
+kill_server 9379 -f 'litert-lm serve'
 stop_llama_server
 
 # systemd-inhibit only exists on the Linux hosts; on macOS this is a plain exec.
