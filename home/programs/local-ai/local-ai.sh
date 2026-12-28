@@ -128,10 +128,11 @@ case "$host" in
   normandy)
     case "$model" in
       qwen4)
-        # ponytail: unmeasured — M4 Pro 24 GiB unified. AD-IQ2_XS is 22.57 GiB
-        # but the 10.73 GiB PLE shard stays lazy on SSD (mmap + lazy-mode +
-        # -ot PLE=CPU + --no-warmup, llama.cpp >= 72a780e6); resident ~14 GiB
-        # + KV 2.2 GiB @262k. --cache-ram 0: default 8 GiB prompt cache swaps.
+        # Measured: prompt 539 tok/s, decode 44-48 tok/s @20k ctx (MoE A3B).
+        # M4 Pro 24 GiB unified. AD-IQ2_XS is 22.57 GiB but the 10.73 GiB PLE
+        # shard stays lazy on SSD (mmap + lazy-mode + -ot PLE=CPU +
+        # --no-warmup, llama.cpp >= 72a780e6); resident ~14 GiB + KV 2.2 GiB
+        # @262k. --cache-ram 0: default 8 GiB prompt cache swaps.
         server \
           -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XS \
           --n-gpu-layers 99 \
