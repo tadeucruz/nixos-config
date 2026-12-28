@@ -32,12 +32,4 @@
     owner = "root";
     mode = "0400";
   };
-
-  # INITIAL_PASSWORD=... for omniroute; root-readable only, systemd reads it
-  # before dropping to DynamicUser.
-  age.secrets.omniroute-password = {
-    file = ../../secrets/omniroute-password.age;
-    owner = "root";
-    mode = "0400";
-  };
 }

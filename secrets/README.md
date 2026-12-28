@@ -93,7 +93,6 @@ agenix -e <file>.age   # paste the value, save, quit
 | `forgejo-nix-conf.age` | `/run/agenix/forgejo-nix-conf` | full `nix.conf` mounted into job containers (experimental features + GitHub `access-tokens`) |
 | `wifi-balrog.age` | `/run/agenix/wifi-balrog` | `BALROG_PSK=...`; NetworkManager profile "Balrog" (WPA3/SAE) on legion + prothean |
 | `wifi-gandalf.age` | `/run/agenix/wifi-gandalf` | `GANDALF_PSK=...`; NetworkManager profile "Gandalf" (WPA3/SAE) on legion + prothean |
-| `omniroute-password.age` | `/run/agenix/omniroute-password` | `INITIAL_PASSWORD=...`; omniroute dashboard password on omega (headless bootstrap) |
 
 ## First deploy
 
