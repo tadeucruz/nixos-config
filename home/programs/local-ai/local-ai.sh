@@ -8,7 +8,7 @@ models:
   qwen4              Qwen4-35B-A3B MoE (llama.cpp, all hosts)
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
 
-no model: meta-muse-glimmer on citadel and normandy, qwen4 elsewhere
+no model: meta-muse-glimmer on citadel, qwen4 elsewhere
 EOF
 }
 
@@ -30,7 +30,7 @@ case "$host" in
 esac
 
 case "$host" in
-  citadel|normandy) default_model=meta-muse-glimmer ;;
+  citadel) default_model=meta-muse-glimmer ;;
   *) default_model=qwen4 ;;
 esac
 
