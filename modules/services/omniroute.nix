@@ -14,6 +14,11 @@
     settings = {
       OMNIROUTE_SERVER_HOST = "0.0.0.0";
       REQUIRE_API_KEY = "true";
+      # Browser writes from a hostname (http://omega:20128) fail the origin
+      # check: only RFC1918 IPs and loopback pass as direct-local-host.
+      # Upstream reads all three env names as allowed origin candidates.
+      OMNIROUTE_PUBLIC_BASE_URL = "http://omega:20128";
+      NEXT_PUBLIC_BASE_URL = "http://192.168.0.2:20128";
     };
     # INITIAL_PASSWORD=... — headless bootstrap: the dashboard password is set
     # on first start, so the one-time [BOOTSTRAP] log token is never minted.
