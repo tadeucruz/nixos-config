@@ -40,6 +40,7 @@
     ../../modules/services/forgejo.nix
     ../../modules/services/forgejo-runner.nix
     ../../modules/services/omniroute.nix
+    ../../modules/services/litellm.nix
     ../../modules/btrfs-tuning.nix
     ../../modules/storage-health.nix
     ../../modules/services/cloudflared.nix
