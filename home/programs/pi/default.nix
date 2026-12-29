@@ -32,7 +32,6 @@
       ];
     };
 
-    environment.OPENROUTER_API_KEY.file = "/run/agenix/openrouter-token";
     environment.LLMGATEWAY_API_KEY.file = "/run/agenix/llmgateway-token";
   };
 

@@ -7,12 +7,6 @@
     "${config.home-manager.users.${username}.home.homeDirectory}/.config/age/keys.txt"
   ];
 
-  age.secrets.openrouter-token = {
-    file = ../../secrets/openrouter-token.age;
-    owner = username;
-    mode = "0400";
-  };
-
   age.secrets.llama-api-key = {
     file = ../../secrets/llama-api-key.age;
     owner = username;

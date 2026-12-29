@@ -86,7 +86,6 @@ agenix -e <file>.age   # paste the value, save, quit
 
 | File | Runtime path | Notes |
 | --- | --- | --- |
-| `openrouter-token.age` | `/run/agenix/openrouter-token` | OpenRouter key; read at runtime by opencode via `settings.apiKey = "{file:...}"` |
 | `llama-api-key.age` | `/run/agenix/llama-api-key` | Shared llama-server `--api-key-file` |
 | `llmgateway-token.age` | `/run/agenix/llmgateway-token` | llmgateway (OmniRoute) key; pi reads it via `environment.LLMGATEWAY_API_KEY.file` (`$LLMGATEWAY_API_KEY` in `models.json`) |
 | `cloudflared-token.age` | `/run/agenix/cloudflared-token` | must contain `TUNNEL_TOKEN=...` |
