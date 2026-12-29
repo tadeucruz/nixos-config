@@ -14,6 +14,9 @@
       # Origin; without an explicit base URL the origin check only accepts
       # loopback/RFC1918 direct access.
       OMNIROUTE_PUBLIC_BASE_URL = "https://llmgateway.tadeucruz.com";
+      # LiteLLM price table sync; fixed setInterval from boot, not cron.
+      PRICING_SYNC_ENABLED = "true";
+      PRICING_SYNC_INTERVAL = "86400";
     };
   };
 
