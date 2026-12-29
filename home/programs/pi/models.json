@@ -15,13 +15,13 @@
           "name": "Local AI (llmgateway)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": null,
+            "off": "none",
             "minimal": "low",
             "low": "low",
             "medium": "high",
             "high": "high",
             "xhigh": "xhigh",
-            "max": null
+            "max": "xhigh"
           },
           "input": [
             "text"
@@ -40,13 +40,13 @@
           "name": "Citadel (llmgateway)",
           "reasoning": true,
           "thinkingLevelMap": {
-            "off": null,
-            "minimal": null,
+            "off": "none",
+            "minimal": "low",
             "low": "low",
             "medium": "medium",
             "high": "high",
             "xhigh": "xhigh",
-            "max": null
+            "max": "xhigh"
           },
           "input": [
             "text"
@@ -66,12 +66,12 @@
           "reasoning": true,
           "thinkingLevelMap": {
             "off": "none",
-            "minimal": null,
+            "minimal": "low",
             "low": "low",
-            "medium": null,
+            "medium": "high",
             "high": "high",
             "xhigh": "xhigh",
-            "max": null
+            "max": "xhigh"
           },
           "input": [
             "text",
