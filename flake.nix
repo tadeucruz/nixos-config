@@ -141,9 +141,19 @@
           ]
           ++ extraModules;
         };
+
+      # Bare `nix fmt` passes no files and nixfmt then reads (empty) stdin.
+      # Default to git-tracked .nix files so the bare command works.
+      formatter = forAllSystems (
+        s:
+        nixpkgs.legacyPackages.${s}.writeShellScriptBin "nixfmt-git" ''
+          exec ${nixpkgs.legacyPackages.${s}.nixfmt}/bin/nixfmt "$@" \
+            $(git ls-files '*.nix')
+        ''
+      );
     in
     {
-      formatter = forAllSystems (s: nixpkgs.legacyPackages.${s}.nixfmt);
+      formatter = formatter;
 
       nixosConfigurations = {
         citadel = mkHost nixpkgs "citadel" [ jovian.nixosModules.default ];
