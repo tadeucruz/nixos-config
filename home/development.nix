@@ -1,6 +1,5 @@
-# Dev toolchain (languages + editors) — prothean + normandy only.
-# The editor modules gate themselves off on darwin: normandy gets Zed/VSCodium
-# from the Homebrew casks (homebrew/normandy.nix) so their own updaters work.
+# Editors gate themselves off on darwin: normandy uses Homebrew casks so
+# their own updaters work.
 {
   imports = [
     ./programs/go.nix

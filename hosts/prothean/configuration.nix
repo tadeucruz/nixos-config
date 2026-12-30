@@ -99,11 +99,11 @@
 
   networking.hostName = hostname;
 
-  # RTX 3060 = sm_86. Sem isto CUDA compila kernels p/ todas arches do nixpkgs (llama-cpp ~2h).
+  # RTX 3060 = sm_86. Without this, CUDA compiles for every nixpkgs arch (llama-cpp ~2h).
   nixpkgs.config.cudaCapabilities = [ "8.6" ];
 
-  # prothean tem 14GiB RAM — nvcc + CUTLASS consome muito; serializa builds (max-jobs=1),
-  # mas usa todos cores dentro de cada build (cores=16)
+  # 14GiB RAM: nvcc + CUTLASS is memory-hungry, so serialize builds (max-jobs=1)
+  # but use all cores within each build (cores=16).
   nix.settings = {
     max-jobs = 1;
     cores = 16;

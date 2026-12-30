@@ -1,7 +1,5 @@
-# Zed editor — native home-manager module (Linux only: normandy's Zed comes from
-# the Homebrew cask in homebrew/normandy.nix). Config lives at ~/.config/zed on
-# both platforms (Zed keeps the XDG path on darwin), so the same module works on
-# prothean.
+# Linux only: normandy's Zed comes from the Homebrew cask.
+# Config stays at ~/.config/zed on both platforms (XDG on darwin).
 #
 # Gated here instead of in home/development.nix: `imports` cannot depend on
 # `pkgs` (infinite recursion), the option value can.

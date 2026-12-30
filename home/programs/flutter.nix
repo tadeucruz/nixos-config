@@ -1,5 +1,4 @@
-# Flutter SDK (Linux dev build) — no home-manager module, package wrapper only.
-# normandy gets Flutter via the Homebrew cask, so this is prothean-only.
+# Linux dev build; normandy gets Flutter via the Homebrew cask.
 { pkgs, ... }:
 {
   home.packages = [ pkgs.flutter ];

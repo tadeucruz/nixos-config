@@ -1,5 +1,4 @@
-# `rebuild` — manual update wrapper: git pull -> switch -> (mas upgrade on
-# macOS) -> nh clean. No timers, no locking: nothing updates unless you run it.
+# Manual update wrapper: git pull -> switch -> nh clean. No timers/locking.
 {
   hostname,
   username,

@@ -17,7 +17,7 @@ in
     mouse = true;
     baseIndex = 1;
     # Small nonzero delay: 0 makes tmux skip reassembling ESC-prefixed key
-    # sequences, breaking Delete/setas/End (and thus editing after fzf).
+    # sequences, breaking Delete/arrows/End (and thus editing after fzf).
     # 10ms is enough and below noticeable for ESC in vim.
     escapeTime = 10;
     historyLimit = 100000;
@@ -69,10 +69,7 @@ in
       bind -T copy-mode-vi Enter send-keys -X copy-pipe-and-cancel
       set -g status-position top
 
-      # Forward the active pane's title (set by the shell via OSC 0, see
-      # programs.zsh.initContent) to the outer terminal, so terminal tab
-      # labels follow the pane's cwd instead of freezing at whatever the title
-      # was when tmux started.
+      # Forward pane title (OSC 0, programs.zsh) to the outer terminal.
       set -g set-titles on
       set -g set-titles-string '#T'
     '';

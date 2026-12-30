@@ -9,13 +9,8 @@
     autosuggestion.enable = false;
     syntaxHighlighting.enable = true;
 
-    # Terminal/tab title: terminals without a title setting (e.g. macOS
-    # Terminal.app) rely on the OSC 0 title emitted from inside the terminal,
-    # so without this the label stays the generic default. Re-emitted on every
-    # prompt so `cd` (and exiting vim/htop, which clear the title) is reflected;
-    # preexec shows the running command meanwhile. Also works over SSH.
-    # add-zsh-hook instead of a bare `precmd()` so starship's hook isn't
-    # clobbered.
+    # OSC 0 title (terminals without one keep the generic default). add-zsh-hook
+    # so starship's hook isn't clobbered.
     initContent = ''
       # Welcome banner on every interactive shell (ssh login or new terminal).
       fastfetch
@@ -41,8 +36,6 @@
       ll = "ls -alh";
       # Bare `tmux` always spawns a NEW session — it never reattaches on its own.
       ta = "tmux attach 2>/dev/null || tmux new-session";
-      # `rebuild` is a real binary now (programs/rebuild): git pull -> switch
-      # -> clean; updates only happen when you run it.
     };
   };
 }

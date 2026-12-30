@@ -1,4 +1,4 @@
-# llama.cpp — LLM runner (on-demand: `llama-server`; no auto-start service).
+# LLM runner (on-demand: `llama-server`; no auto-start service).
 # GPU backend per host via `llama-cpp.gpu`: rocm (AMD/citadel), cuda (Nvidia/prothean),
 # metal (default — darwin uses Metal automatically, Linux falls back to CPU).
 # LLAMA_ARG_HOST/PORT make the server listen on 0.0.0.0:9931. Tailnet peers

@@ -1,4 +1,4 @@
-# stable-diffusion.cpp — diffusion model runner (on-demand: `sd`; no auto-start service).
+# Diffusion model runner (on-demand: `sd`; no auto-start service).
 # GPU backend per host via `stable-diffusion-cpp.gpu`: metal (darwin/aarch64 —
 # the nixpkgs build enables Metal by default there, no override needed),
 # rocm (AMD/citadel), cuda (Nvidia/prothean).

@@ -1,4 +1,3 @@
-# Gaming profile — composes the gaming program files.
 { ... }:
 {
   imports = [

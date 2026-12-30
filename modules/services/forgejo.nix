@@ -1,7 +1,4 @@
-# Forgejo (omega) — self-hosted git forge. TLS terminated by the Cloudflare
-# Tunnel (ROOT_URL is https), LAN access over HTTP on :3001, built-in SSH on
-# :2222 (doesn't touch the system sshd). The Actions runner lives in
-# ./forgejo-runner.nix.
+# TLS via Cloudflare Tunnel (ROOT_URL https); LAN HTTP :3001, built-in SSH :2222.
 { ... }:
 {
   services.forgejo = {

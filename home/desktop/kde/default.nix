@@ -20,8 +20,7 @@ in
     ../../programs/kwi.nix
   ];
 
-  # Single source of truth for the menu favorites — the kickoff-favorites
-  # module re-seeds the KActivities DB from this on every login.
+  # Menu favorites: kickoff-favorites re-seeds the KActivities DB from this.
   programs.kickoffFavorites.favorites = [
     "steam.desktop"
     "nexus-launcher.desktop"
@@ -31,10 +30,7 @@ in
   programs.plasma = {
     enable = true;
 
-    # Fully declarative: plasma-manager owns the config and resets anything not
-    # declared here back to the Plasma default on rebuild (the GUI can't win) —
-    # the same model as the GNOME dconf config. Applied identically on every
-    # host that imports modules/desktop/kde.nix.
+    # plasma-manager resets anything undeclared to the Plasma default (GUI can't win).
     overrideConfig = true;
 
     workspace.lookAndFeel = "org.kde.breezedark.desktop";
@@ -47,14 +43,11 @@ in
     };
     workspace.wallpaperFillMode = "preserveAspectCrop";
 
-    # plasma-manager desktop scripts run only once (tracked by content hash), so
-    # a monitor plugged in later would sit on Plasma's default wallpaper. Re-apply
-    # on every login so any screen converges, including ones added afterwards.
+    # Scripts run once (content hash); re-apply on login so late-plugged monitors converge.
     startup.desktopScript."wallpaper_all_screens" = {
       priority = 4; # after plasma-manager's own wallpaper script (priority 3)
       runAlways = true;
-      # NOTE: this is JavaScript, not Nix — comments are // (a # would be a
-      # syntax error). Mirrors plasma-manager's own slideshow script.
+      # JavaScript, not Nix: comments are //.
       text = ''
         var allDesktops = desktops();
         for (var i = 0; i < allDesktops.length; i++) {

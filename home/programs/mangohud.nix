@@ -1,4 +1,3 @@
-# MangoHud overlay, horizontal at the top of the window.
 #
 # `no_display` keeps the HUD hidden on startup (so it never shows up unasked in
 # apps like Zed); Right Shift + F12 toggles it. `toggle_hud` is upstream's

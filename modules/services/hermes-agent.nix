@@ -5,9 +5,7 @@
   ...
 }:
 let
-  # Debian stable (trixie) generic cloud image, provisioned on first boot via
-  # a NoCloud seed ISO. Hermes Agent installs natively inside the VM (official
-  # install script) so the agent's shell access is isolated from omega.
+  # Debian trixie cloud image + NoCloud seed; Hermes installs inside the VM.
   debianImage = pkgs.fetchurl {
     url = "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2";
     sha512 = "95353a3ba8480eb3560ccbb6cff82738d9d0fb066cc30fff9ce8d6978468f8cb82d5b935b8f150d3f481f33dba62be6b2236e7a79111e33569762269867a2e42";
@@ -33,9 +31,7 @@ let
     local-hostname: hermes
   '';
 
-  # NoCloud with no network-config leaves the NIC unconfigured on Debian
-  # (cloud-init writes ENI, no default DHCP); pin the MAC so the match is
-  # deterministic across re-define
+  # Without network-config, cloud-init leaves the NIC unconfigured; pin the MAC.
   networkConfig = ''
     network:
       version: 2
@@ -140,8 +136,7 @@ in
       chown qemu-libvirtd:qemu-libvirtd "$seed"
       ${pkgs.libvirt}/bin/virsh define /etc/libvirt/qemu/hermes.xml
       ${pkgs.libvirt}/bin/virsh autostart hermes
-      # autostart only fires on libvirtd boot; a domain defined while libvirtd
-      # is already running stays shut off until started explicitly
+      # autostart fires only on libvirtd boot; start explicitly otherwise.
       if [ "$state" != "running" ]; then
         ${pkgs.libvirt}/bin/virsh start hermes
       fi

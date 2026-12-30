@@ -39,9 +39,8 @@
         # nix-ci-builder with make/python3).
         force_pull = true;
         # Job containers ship their own nix.conf, so mount ours (experimental
-        # features + GitHub access-tokens) instead of configuring the host.
-        # `valid_volumes` is not optional here: the runner drops every bind mount
-        # when the list is empty (`sanitizeConfig` in act/container/docker/run.go).
+        # features + tokens); valid_volumes is required or the runner drops
+        # every bind mount.
         options = "--volume /run/agenix/forgejo-nix-conf:/etc/nix/nix.conf:ro";
         valid_volumes = [ "/run/agenix/forgejo-nix-conf" ];
       };

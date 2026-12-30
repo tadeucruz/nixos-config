@@ -1,4 +1,3 @@
-# Applied to citadel and legion.
 {
   config,
   lib,
