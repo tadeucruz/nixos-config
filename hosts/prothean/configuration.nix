@@ -41,7 +41,7 @@
     ../../modules/btrfs-tuning.nix
     ../../modules/storage-health.nix
     ../../modules/services/agenix.nix
-    # ./stay-awake.nix
+    ./stay-awake.nix
     inputs.awcc.nixosModules.default
   ];
 
