@@ -113,7 +113,7 @@ case "$host" in
           --top-k 20 \
           --min-p 0.0 \
           --presence-penalty 0.0 \
-          --repetition-penalty 1.0 \
+          --repeat-penalty 1.0 \
           --alias qwen4 \
           --jinja
         ;;
@@ -172,7 +172,7 @@ case "$host" in
           --top-k 20 \
           --min-p 0.0 \
           --presence-penalty 0.0 \
-          --repetition-penalty 1.0 \
+          --repeat-penalty 1.0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
@@ -232,7 +232,7 @@ case "$host" in
           --top-k 20 \
           --min-p 0.0 \
           --presence-penalty 0.0 \
-          --repetition-penalty 1.0 \
+          --repeat-penalty 1.0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
