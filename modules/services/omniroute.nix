@@ -9,6 +9,7 @@
       OMNIROUTE_PUBLIC_BASE_URL = "https://llmgateway.tadeucruz.com";
       PRICING_SYNC_ENABLED = "true";
       PRICING_SYNC_INTERVAL = "86400";
+      MODELS_CATALOG_PREFIX_MODE = "alias";
     };
   };
 
