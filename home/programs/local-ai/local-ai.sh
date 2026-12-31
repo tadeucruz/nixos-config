@@ -80,18 +80,22 @@ case "$host" in
   citadel)
     case "$model" in
       qwen4)
-        # ponytail: unmeasured — AtomicChat AD-IQ2_XS (24.23 GB, split shards:
-        # shard 2 is the PLE table, kept on CPU via -ot). No MTP companion in
-        # the repo, so no --spec-type. --parallel 1 keeps the whole ctx in one slot.
+        # ponytail: unmeasured — Unsloth UD3.5 UD-IQ3_XXS (28.7 GB download,
+        # 17.2 GB resident: engram IQ4_NL 11.5 GB lazy on SSD via mmap +
+        # -ot PLE=CPU). --n-cpu-moe 4 frees ~1.4 GB so KV 262k fits 20 GB VRAM.
+        # MTP head is built into the quant: --spec-type draft-mtp ~1.3x decode.
         server \
-          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XS \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+          --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
           --cache-type-v q4_0 \
-          --n-cpu-moe 10 \
+          --n-cpu-moe 4 \
+          --spec-type draft-mtp \
+          --spec-draft-n-max 2 \
           --threads 8 \
           --ubatch-size 512 \
           --load-mode mmap \
@@ -128,13 +132,14 @@ case "$host" in
   normandy)
     case "$model" in
       qwen4)
-        # Measured: prompt 539 tok/s, decode 44-48 tok/s @20k ctx (MoE A3B).
-        # M4 Pro 24 GiB unified. AD-IQ2_XS is 22.57 GiB but the 10.73 GiB PLE
-        # shard stays lazy on SSD (mmap + lazy-mode + -ot PLE=CPU +
-        # --no-warmup, llama.cpp >= 72a780e6); resident ~14 GiB + KV 2.2 GiB
-        # @262k. --cache-ram 0: default 8 GiB prompt cache swaps.
+        # ponytail: unmeasured — Unsloth UD3.5 UD-IQ3_XXS (28.7 GB download,
+        # 17.2 GB resident: engram IQ4_NL 11.5 GB lazy on SSD via mmap +
+        # lazy-mode + -ot PLE=CPU + --no-warmup); + KV ~2.6 GiB @262k fits
+        # 24 GiB unified. MTP head is built into the quant: draft-mtp ~1.3x.
+        # --cache-ram 0: default 8 GiB prompt cache swaps.
         server \
-          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XS \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+          --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
           --parallel 1 \
@@ -147,6 +152,8 @@ case "$host" in
           --load-mode mmap \
           --lazy-mode on \
           --no-warmup \
+          --spec-type draft-mtp \
+          --spec-draft-n-max 2 \
           -ot per_layer_token_embd=CPU \
           --reasoning-budget 65536 \
           --alias qwen4 \
@@ -180,12 +187,12 @@ case "$host" in
   prothean)
     case "$model" in
       qwen4)
-        # ponytail: unmeasured — RTX 3060 Laptop 6 GB VRAM + 14 GiB RAM. AD-IQ2_XXS
-        # 23.14 GB: PLE shard (11.5 GB) stays on SSD (--lazy-mode + -ot) and
+        # ponytail: unmeasured — RTX 3060 Laptop 6 GB VRAM + 14 GiB RAM. UD-IQ2_XXS
+        # 23.4 GB: PLE shard (11.5 GB) stays on SSD (--lazy-mode + -ot) and
         # --n-cpu-moe 28 keeps most experts in RAM. --cache-ram 0: the default
         # 8 GiB prompt cache would swap; ctx 32768 keeps KV ~1 GB.
         server \
-          -hf AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF:AD-IQ2_XXS \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XXS \
           --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 32768 \
@@ -199,6 +206,8 @@ case "$host" in
           --load-mode mmap \
           --lazy-mode on \
           --cache-ram 0 \
+          --spec-type draft-mtp \
+          --spec-draft-n-max 2 \
           -ot per_layer_token_embd=CPU \
           --reasoning-budget 65536 \
           --alias qwen4 \
