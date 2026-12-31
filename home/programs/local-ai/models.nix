@@ -20,6 +20,10 @@ let
     jinja = true;
     # Unload the model (RAM + KV) after an hour without requests.
     sleep-idle-seconds = 3600;
+    # The router always scans the HF cache and lists every GGUF it finds as a
+    # [cache] entry; this hides the ones already served by a preset, so
+    # /models only shows what this file configures.
+    dedup-cache-models = true;
   };
 
   qwenSampling = {
