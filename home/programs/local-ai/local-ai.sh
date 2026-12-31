@@ -70,6 +70,12 @@ stop_llama_server
 # One --api-key-file for every profile: the key lives only in the agenix file,
 # never in argv or env (LLAMA_API_KEY would leak via ps on every launch).
 server() {
+  # -hf downloads anonymously and gets 429'd from shared IPs; HF_TOKEN is the
+  # env var llama.cpp reads (arg.cpp --hf-token). Env instead of --hf-token so
+  # the token never shows up in argv / ps.
+  if [ -r /run/agenix/hf-token ]; then
+    export HF_TOKEN="$(cat /run/agenix/hf-token)"
+  fi
   if command -v systemd-inhibit >/dev/null; then
     exec systemd-inhibit --what=sleep --why='llama-server running' llama-server --api-key-file /run/agenix/llama-api-key "$@"
   fi
