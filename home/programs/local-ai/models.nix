@@ -3,7 +3,13 @@
 # to keep OmniRoute entries unique per machine.
 { hostname }:
 let
-  inherit (builtins) attrNames concatStringsSep isBool map toString;
+  inherit (builtins)
+    attrNames
+    concatStringsSep
+    isBool
+    map
+    toString
+    ;
 
   # Options shared by every model. Router CLI args still win over these.
   global = {
@@ -47,7 +53,8 @@ let
           ubatch-size = 512;
           lazy-mode = "on";
           override-tensor = "per_layer_token_embd=CPU";
-        } // qwenSampling;
+        }
+        // qwenSampling;
         # Dense 30B, only 2 KV heads: KV ~5.2 KB/token (13 full-attention
         # layers, 39 SWA capped at 2048), so 524288 ctx costs ~2.5 GB.
         # AtomicChat uncensored IQ4_XS (15.2 GB) + KV fits the 20 GB VRAM.
@@ -87,7 +94,8 @@ let
           spec-type = "draft-mtp";
           spec-draft-n-max = 2;
           override-tensor = "per_layer_token_embd=CPU";
-        } // qwenSampling;
+        }
+        // qwenSampling;
         # Measured (llama.cpp 7b923e6): decode 11.44 tok/s @ctx 2, 5.07 @16.5k.
         # Dense IQ3_S 11.66 GiB + KV 1.3 GiB @262k = ~13 GiB. Default cache-ram
         # 8192 keeps the prompt cache across slots (TTFT 4.1s -> 0.3s, #20574).
@@ -128,7 +136,8 @@ let
           spec-draft-n-max = 2;
           override-tensor = "per_layer_token_embd=CPU";
           reasoning-budget = 65536;
-        } // qwenSampling;
+        }
+        // qwenSampling;
         # ponytail: unmeasured — dense IQ2_XXS ~8 GB: only 20 layers on the
         # 6 GB GPU, rest in RAM. cache-ram 0 for the same reason as qwen4.
         meta-muse-glimmer = {
@@ -152,13 +161,23 @@ let
 
   toIni = v: if isBool v then (if v then "true" else "false") else toString v;
 
-  section = name: params: "[${name}]\n" + concatStringsSep "\n" (map (k: "${k} = ${toIni params.${k}}") (attrNames params)) + "\n";
+  section =
+    name: params:
+    "[${name}]\n"
+    + concatStringsSep "\n" (map (k: "${k} = ${toIni params.${k}}") (attrNames params))
+    + "\n";
 
-  sections =
-    [{ name = "*"; params = global; }]
-    ++ map (name: {
-      name = "${name}-${hostname}";
-      params = host.models.${name} // { load-on-startup = name == host.default; };
-    }) (attrNames host.models);
+  sections = [
+    {
+      name = "*";
+      params = global;
+    }
+  ]
+  ++ map (name: {
+    name = "${name}-${hostname}";
+    params = host.models.${name} // {
+      load-on-startup = name == host.default;
+    };
+  }) (attrNames host.models);
 in
 "version = 1\n\n" + concatStringsSep "\n" (map (s: section s.name s.params) sections)
