@@ -101,6 +101,12 @@ case "$host" in
           --load-mode mmap \
           --lazy-mode on \
           -ot per_layer_token_embd=CPU \
+          --temp 1.0 \
+          --top-p 0.95 \
+          --top-k 20 \
+          --min-p 0.0 \
+          --presence-penalty 0.0 \
+          --repetition-penalty 1.0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
@@ -155,6 +161,12 @@ case "$host" in
           --spec-type draft-mtp \
           --spec-draft-n-max 2 \
           -ot per_layer_token_embd=CPU \
+          --temp 1.0 \
+          --top-p 0.95 \
+          --top-k 20 \
+          --min-p 0.0 \
+          --presence-penalty 0.0 \
+          --repetition-penalty 1.0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
@@ -209,6 +221,12 @@ case "$host" in
           --spec-type draft-mtp \
           --spec-draft-n-max 2 \
           -ot per_layer_token_embd=CPU \
+          --temp 1.0 \
+          --top-p 0.95 \
+          --top-k 20 \
+          --min-p 0.0 \
+          --presence-penalty 0.0 \
+          --repetition-penalty 1.0 \
           --reasoning-budget 65536 \
           --alias qwen4 \
           --jinja
