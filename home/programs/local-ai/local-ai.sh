@@ -9,6 +9,8 @@ models:
   meta-muse-glimmer  Muse-Glimmer-1.5-30B dense (llama.cpp, all hosts)
 
 no model: meta-muse-glimmer on citadel, qwen4 elsewhere
+The server alias is "<model>-$host" (e.g. qwen4-citadel) so OmniRoute
+entries stay unique per machine.
 EOF
 }
 
@@ -86,11 +88,13 @@ case "$host" in
   citadel)
     case "$model" in
       qwen4)
-        # ponytail: unmeasured — Unsloth UD3.5 UD-IQ3_XXS (28.7 GB download,
+        # ponytail: Qwen4-35B-A3B UD3.5 UD-IQ3_XXS (28.7 GB download,
         # 17.2 GB resident: engram IQ4_NL 11.5 GB lazy on SSD via mmap +
-        # -ot PLE=CPU). --n-cpu-moe 16 moves ~5.8 GB of experts to RAM so KV
-        # 512k (~4.4 GB) plus the MTP draft context (~1 GiB) fit 20 GB VRAM.
-        # MTP head built into the quant: --spec-type draft-mtp ~1.3x decode.
+        # -ot PLE=CPU). Measured (llama.cpp 1.2.0): prefill ~1480 t/s, decode
+        # ~56 t/s @512k ctx. q4_0 K shrinks KV 512k 4.06 -> 2.81 GB, so only
+        # --n-cpu-moe 10 (~3.6 GB experts) stays on RAM. No --spec-type
+        # draft-mtp: MTP draft context + cuBLAS workspace OOM at 20 GB here.
+        # To retry MTP, drop to --ctx-size 262144 first.
         server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
           --no-mmproj \
@@ -98,11 +102,9 @@ case "$host" in
           --ctx-size 524288 \
           --parallel 1 \
           --flash-attn on \
-          --cache-type-k q8_0 \
+          --cache-type-k q4_0 \
           --cache-type-v q4_0 \
-          --n-cpu-moe 16 \
-          --spec-type draft-mtp \
-          --spec-draft-n-max 2 \
+          --n-cpu-moe 10 \
           --threads 8 \
           --ubatch-size 512 \
           --load-mode mmap \
@@ -114,7 +116,7 @@ case "$host" in
           --min-p 0.0 \
           --presence-penalty 0.0 \
           --repeat-penalty 1.0 \
-          --alias qwen4 \
+          --alias "qwen4-$host" \
           --jinja
         ;;
       meta-muse-glimmer)
@@ -136,7 +138,7 @@ case "$host" in
           --ubatch-size 512 \
           --load-mode mmap \
           --reasoning-budget 65536 \
-          --alias meta-muse-glimmer \
+          --alias "meta-muse-glimmer-$host" \
           --jinja
         ;;
     esac
@@ -144,13 +146,14 @@ case "$host" in
   normandy)
     case "$model" in
       qwen4)
-        # ponytail: unmeasured — Unsloth UD3.5 UD-IQ3_XXS (28.7 GB download,
-        # 17.2 GB resident: engram IQ4_NL 11.5 GB lazy on SSD via mmap +
-        # lazy-mode + -ot PLE=CPU + --no-warmup); + KV ~2.6 GiB @262k fits
-        # 24 GiB unified. MTP head is built into the quant: draft-mtp ~1.3x.
+        # Measured (llama.cpp 1.1.1, Metal): decode 58-67 t/s, prefill ~490 t/s
+        # @16k with draft-mtp (accept 0.63-0.89). UD-IQ2_XS drops weights to
+        # 13.0 GiB so KV 262k q8_0 (2.65 GiB) + MTP draft fit 24 GiB unified
+        # with Safari open. 524288 ctx did NOT fit: q4_0 + MTP swapped to SSD
+        # (11 t/s) and q8_0 without MTP OOMed on Metal at load.
         # --cache-ram 0: default 8 GiB prompt cache swaps.
         server \
-          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
+          -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_XS \
           --no-mmproj \
           --n-gpu-layers 99 \
           --ctx-size 262144 \
@@ -173,8 +176,7 @@ case "$host" in
           --min-p 0.0 \
           --presence-penalty 0.0 \
           --repeat-penalty 1.0 \
-          --reasoning-budget 65536 \
-          --alias qwen4 \
+          --alias "qwen4-$host" \
           --jinja
         ;;
       meta-muse-glimmer)
@@ -197,7 +199,7 @@ case "$host" in
           --spec-type draft-dflash2 \
           --spec-draft-n-max 15 \
           --reasoning-budget 65536 \
-          --alias meta-muse-glimmer \
+          --alias "meta-muse-glimmer-$host" \
           --jinja
         ;;
     esac
@@ -234,7 +236,7 @@ case "$host" in
           --presence-penalty 0.0 \
           --repeat-penalty 1.0 \
           --reasoning-budget 65536 \
-          --alias qwen4 \
+          --alias "qwen4-$host" \
           --jinja
         ;;
       meta-muse-glimmer)
@@ -257,7 +259,7 @@ case "$host" in
           --spec-type draft-dflash2 \
           --spec-draft-n-max 15 \
           --reasoning-budget 65536 \
-          --alias meta-muse-glimmer \
+          --alias "meta-muse-glimmer-$host" \
           --jinja
         ;;
     esac
