@@ -82,18 +82,19 @@ case "$host" in
       qwen4)
         # ponytail: unmeasured — Unsloth UD3.5 UD-IQ3_XXS (28.7 GB download,
         # 17.2 GB resident: engram IQ4_NL 11.5 GB lazy on SSD via mmap +
-        # -ot PLE=CPU). --n-cpu-moe 4 frees ~1.4 GB so KV 262k fits 20 GB VRAM.
-        # MTP head is built into the quant: --spec-type draft-mtp ~1.3x decode.
+        # -ot PLE=CPU). --n-cpu-moe 12 moves ~4.2 GB of experts to RAM so KV
+        # 512k (~4.4 GB) fits 20 GB VRAM. MTP head built into the quant:
+        # --spec-type draft-mtp ~1.3x decode.
         server \
           -hf unsloth/Qwen4-35B-A3B-GGUF:UD-IQ3_XXS \
           --no-mmproj \
           --n-gpu-layers 99 \
-          --ctx-size 262144 \
+          --ctx-size 524288 \
           --parallel 1 \
           --flash-attn on \
           --cache-type-k q8_0 \
           --cache-type-v q4_0 \
-          --n-cpu-moe 4 \
+          --n-cpu-moe 12 \
           --spec-type draft-mtp \
           --spec-draft-n-max 2 \
           --threads 8 \
