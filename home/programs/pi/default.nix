@@ -16,7 +16,7 @@
 
     settings = {
       defaultProvider = "LLMGateway";
-      defaultModel = "local-ai";
+      defaultModel = "citadel";
       defaultThinkingLevel = "medium";
 
       # Pinned for reproducibility; bump like flake inputs.
